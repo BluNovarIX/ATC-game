@@ -161,7 +161,7 @@ function tick(){
  if(state.mode==="busy"&&state.time%18===0&&state.flights.length<9&&Math.random()<.25)addFlight(Math.random()<.55?"arrival":"departure");
  update();
 }
-$("startBtn").onclick=()=>{state.airport=$("airportSelect").value;state.started=true;$("startOverlay").classList.add("hidden");log("Operations commenced at "+state.airport+".");if(state.mode==="busy"){addFlight("arrival");addFlight("departure")}update()};
+$("startBtn").onclick=()=>{state.airport=$("airportSelect").value;state.started=true;state.paused=false;$("startOverlay").classList.add("hidden");log("Operations commenced at "+state.airport+".");if(state.mode==="busy"){addFlight("arrival");addFlight("departure")}update()};
 $("easyMode").onclick=()=>{state.mode="regional";$("easyMode").style.borderColor="var(--cyan)";$("busyMode").style.borderColor="var(--line)"};
 $("busyMode").onclick=()=>{state.mode="busy";$("busyMode").style.borderColor="var(--cyan)";$("easyMode").style.borderColor="var(--line)"};
 $("spawnArrival").onclick=()=>addFlight("arrival");$("spawnDeparture").onclick=()=>addFlight("departure");
@@ -181,7 +181,7 @@ $("buildBtn").onclick=()=>{
  const o=options[Number(pick)-1];if(!o)return;if(state.money<o.cost){toast("Not enough funds for this investment.");return}
  state.money-=o.cost;state.capacity=Math.min(100,state.capacity+o.benefit);state.satisfaction=Math.min(100,state.satisfaction+2);log(o.name+" completed. Airport capacity improved.");toast(o.name+" purchased.");update();
 };
-setInterval(tick,1000);if(!loadGame())update();
+setInterval(tick,1000);setInterval(()=>{if(state.started&&!state.paused)try{localStorage.setItem("atcGameSaveV2",JSON.stringify(state))}catch(e){}},60000);if(!loadGame())update();
 })();
 </script>
 </body>
