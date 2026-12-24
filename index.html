@@ -49,16 +49,16 @@
  </main>
  <aside class="side">
   <section class="panel" data-panel="traffic"><div class="panelhead"><h2>Traffic sequence</h2><span class="pill" id="queueCount">0 flights</span></div><div class="list" id="flightList"><div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div></div></section>
-  <section class="panel" data-panel="control"><div class="panelhead"><h2>Aircraft control</h2><span class="pill" id="selectedState">No selection</span></div><div class="selection" id="selection"><h3>Select a flight</h3><p>Choose an aircraft from the traffic sequence or tap it on the airport map. Available instructions will appear here.</p></div></section>
-  <section class="panel" data-panel="airport"><div class="panelhead"><h2>Airport management</h2><span class="pill">LIVE</span></div><div class="selection">
+  <section class="panel hidden" data-panel="control"><div class="panelhead"><h2>Aircraft control</h2><span class="pill" id="selectedState">No selection</span></div><div class="selection" id="selection"><h3>Select a flight</h3><p>Choose an aircraft from the traffic sequence or tap it on the airport map. Available instructions will appear here.</p></div></section>
+  <section class="panel hidden" data-panel="airport"><div class="panelhead"><h2>Airport management</h2><span class="pill">LIVE</span></div><div class="selection">
    <div style="display:flex;justify-content:space-between"><b>Passenger satisfaction</b><b id="satisfaction">100%</b></div><div class="bar"><i id="satisfactionBar" style="width:100%"></i></div>
    <div style="display:flex;justify-content:space-between"><b>Terminal capacity</b><b id="capacity">65%</b></div><div class="bar"><i id="capacityBar" style="width:65%"></i></div>
    <p id="investmentText">Your regional airport is ready for its first flights. Keep aircraft moving safely and invest profits into capacity.</p>
   </div></section>
-  <section class="panel" data-panel="log"><div class="panelhead"><h2>Operations log</h2><button id="clearLog">Clear</button></div><div class="log" id="log"><div>08:00 · Airport operations online.</div></div></section>
+  <section class="panel hidden" data-panel="log"><div class="panelhead"><h2>Operations log</h2><button id="clearLog">Clear</button></div><div class="log" id="log"><div>08:00 · Airport operations online.</div></div></section>
  </aside>
 </div>
-<section class="panel" data-panel="finance" style="margin-top:12px"><div class="panelhead"><h2>Airport finances</h2></div><div class="selection"><b>Available funds</b><h2 id="financeFunds">£250,000</h2><p>Earn revenue from completed arrivals and departures. Invest in terminal capacity, stands and ground handling to support more traffic.</p><button class="primary" id="financeBuild">Manage investments</button></div></section>
+<section class="panel hidden" data-panel="finance" style="margin-top:12px"><div class="panelhead"><h2>Airport finances</h2></div><div class="selection"><b>Available funds</b><h2 id="financeFunds">£250,000</h2><p>Earn revenue from completed arrivals and departures. Invest in terminal capacity, stands and ground handling to support more traffic.</p><button class="primary" id="financeBuild">Manage investments</button></div></section>
 <div class="footer">ATC Game · Early playable build · Simplified airport layout for performance</div>
 </div>
 <div class="overlay" id="startOverlay"><div class="modal">
