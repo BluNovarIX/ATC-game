@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b2b">
+<title>ATC Game — Airport Operations</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1421;--panel:#142236;--panel2:#1a2c43;--line:#2c4059;--muted:#91a4bb;--text:#edf4fb;--cyan:#52d5e8;--green:#62d6a2;--amber:#f4bd62;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}button,select{font:inherit}button{border:1px solid var(--line);background:#203650;color:var(--text);border-radius:9px;padding:9px 12px;cursor:pointer}button:hover{border-color:var(--cyan)}button:disabled{opacity:.35;cursor:not-allowed}.primary{background:#087f91;border-color:#21bfd0}.good{background:#176849;border-color:#26996c}.warn{background:#72501b;border-color:#bd8a37}.danger{background:#712f38;border-color:#b94c5b}.muted{color:var(--muted)}.app{max-width:1500px;margin:auto;padding:12px}.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.brand{display:flex;align-items:center;gap:10px}.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#39c5d8,#126078);display:grid;place-items:center;font-weight:900;color:#061a25}.brand h1{font-size:17px;margin:0}.brand small{color:var(--muted)}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{background:var(--panel);border:1px solid var(--line);padding:7px 11px;border-radius:10px;min-width:90px}.stat b{display:block;font-size:16px}.stat span{font-size:11px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr);gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}.panelhead{padding:11px 13px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}.panelhead h2{font-size:14px;margin:0}.mapwrap{padding:10px;background:#152a35}.airport{width:100%;height:auto;display:block;max-height:590px;border-radius:9px;background:#79927d}.airport text{font-family:system-ui,sans-serif;user-select:none}.aircraft{cursor:pointer}.aircraft.selected .halo{stroke:#fff;stroke-width:3}.maplegend{display:flex;gap:14px;flex-wrap:wrap;padding:9px 13px;color:var(--muted);font-size:11px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.side{display:flex;flex-direction:column;gap:12px}.list{padding:7px;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}.flight{padding:9px;border:1px solid var(--line);border-radius:9px;background:#172940;display:flex;justify-content:space-between;gap:8px;cursor:pointer}.flight.active{border-color:var(--cyan);background:#1b394d}.flight strong{display:block}.flight small{color:var(--muted)}.pill{font-size:10px;padding:3px 6px;border-radius:20px;background:#2a4057;color:#c5d8e8;white-space:nowrap}.controls{padding:12px;display:flex;gap:7px;flex-wrap:wrap}.selection{padding:12px}.selection h3{margin:0 0 4px}.selection p{margin:4px 0 10px;color:var(--muted);font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}.bar{height:7px;background:#263a50;border-radius:10px;overflow:hidden;margin:5px 0 10px}.bar i{height:100%;display:block;background:var(--green)}.log{padding:9px 12px;max-height:160px;overflow:auto;font-size:12px;color:#b8c9d9}.log div{padding:4px 0;border-bottom:1px solid #26384d}.footer{padding:10px;color:var(--muted);font-size:11px;text-align:center}.overlay{position:fixed;inset:0;background:#07111ddd;display:grid;place-items:center;padding:18px;z-index:5}.modal{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 24px 80px #0008}.modal h2{margin:0 0 7px;font-size:23px}.modal p{color:var(--muted)}.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}.choice{text-align:left;padding:13px}.choice b{display:block;margin-bottom:4px}.choice small{color:var(--muted)}.modal select{width:100%;padding:11px;background:#203650;color:white;border:1px solid var(--line);border-radius:9px;margin:6px 0 14px}.hidden{display:none!important}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#203b51;border:1px solid #3d647c;padding:10px 15px;border-radius:10px;z-index:8;box-shadow:0 8px 30px #0007}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side .panel:last-child{grid-column:1/-1}.airport{max-height:none}}@media(max-width:520px){.app{padding:8px}.side{display:flex}.stats{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}.stat{min-width:0;padding:6px}.stat b{font-size:14px}.brand h1{font-size:15px}.choices{grid-template-columns:1fr}.panelhead{padding:9px}.controls button{flex:1}.mapwrap{padding:5px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div class="brand"><div class="mark">ATC</div><div><h1>Airport Operations</h1><small>Air traffic & airport management simulator · Prototype 0.1</small></div></div>
+ <div class="stats">
+  <div class="stat"><b id="clock">08:00</b><span>LOCAL TIME</span></div><div class="stat"><b id="money">£250k</b><span>FUNDS</span></div><div class="stat"><b id="traffic">0</b><span>ACTIVE FLIGHTS</span></div><div class="stat"><b id="rating">100%</b><span>OPERATIONS</span></div>
+ </div>
+</header>
+<div class="layout">
+ <main class="panel">
+  <div class="panelhead"><h2 id="airportName">Airport overview</h2><div><button id="pauseBtn">Ⅱ Pause</button> <button id="speedBtn">1×</button></div></div>
+  <div class="mapwrap">
+   <svg class="airport" id="airportMap" viewBox="0 0 900 570" role="img" aria-label="Simplified overhead airport map">
+    <defs><pattern id="grass" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#78927c"/><path d="M0 8L44 2M0 34L44 40" stroke="#819b84" stroke-width="1" opacity=".5"/></pattern></defs>
+    <rect width="900" height="570" fill="url(#grass)"/>
+    <path d="M0 90H900M0 485H900" stroke="#a6b49a" stroke-width="2" opacity=".5"/>
+    <rect x="85" y="220" width="730" height="78" rx="3" fill="#444c52"/><rect x="96" y="228" width="708" height="62" fill="#303941"/>
+    <path d="M110 259H790" stroke="#e7e1c8" stroke-width="2" stroke-dasharray="24 15"/>
+    <text x="450" y="251" fill="#e8edf0" font-size="12" text-anchor="middle">09 / 27 · RUNWAY 1</text>
+    <path d="M450 220V175Q450 145 480 145H640V120" fill="none" stroke="#555e62" stroke-width="20"/><path d="M450 298V355Q450 380 480 380H660V420" fill="none" stroke="#555e62" stroke-width="20"/>
+    <path d="M450 220V175Q450 145 480 145H640V120M450 298V355Q450 380 480 380H660V420" fill="none" stroke="#d9d3b9" stroke-width="1.5" stroke-dasharray="12 10"/>
+    <path d="M640 120V82H800V120M660 420V465H820V420" fill="none" stroke="#555e62" stroke-width="17"/>
+    <g fill="#c4cbd0" stroke="#7d898f" stroke-width="2"><rect x="650" y="70" width="130" height="42" rx="4"/><rect x="670" y="454" width="135" height="42" rx="4"/></g>
+    <g fill="#344d5d"><rect x="672" y="78" width="25" height="25"/><rect x="705" y="78" width="25" height="25"/><rect x="738" y="78" width="25" height="25"/><rect x="690" y="463" width="25" height="25"/><rect x="723" y="463" width="25" height="25"/><rect x="756" y="463" width="25" height="25"/></g>
+    <g fill="#e4e8e4" stroke="#66747a" stroke-width="2"><rect x="300" y="35" width="170" height="85" rx="8"/><rect x="300" y="450" width="190" height="75" rx="8"/></g>
+    <g fill="#345265"><rect x="315" y="48" width="140" height="18" rx="3"/><rect x="315" y="75" width="60" height="30" rx="3"/><rect x="383" y="75" width="72" height="30" rx="3"/><rect x="315" y="463" width="160" height="17" rx="3"/><rect x="315" y="489" width="70" height="24" rx="3"/><rect x="394" y="489" width="81" height="24" rx="3"/></g>
+    <g fill="#f1f3ec" font-size="13" font-weight="700"><text x="385" y="28" text-anchor="middle">TERMINAL</text><text x="395" y="444" text-anchor="middle">HANGAR / MAINTENANCE</text><text x="720" y="61" text-anchor="middle">STANDS A</text><text x="735" y="444" text-anchor="middle">STANDS B</text></g>
+    <g id="standLabels" fill="#f4f1df" font-size="10"><text x="665" y="132">A1</text><text x="700" y="132">A2</text><text x="735" y="132">A3</text><text x="690" y="440">B1</text><text x="725" y="440">B2</text><text x="760" y="440">B3</text></g>
+    <g id="planeLayer"></g>
+    <g fill="#fff" opacity=".9" font-size="11"><text x="18" y="25">N ↑</text><text x="18" y="550">SCHEMATIC AIRPORT PLAN · NOT TO SCALE</text></g>
+   </svg>
+  </div>
+  <div class="maplegend"><span><i class="dot" style="background:#52d5e8"></i>Arrival</span><span><i class="dot" style="background:#f4bd62"></i>On stand</span><span><i class="dot" style="background:#62d6a2"></i>Departure</span><span>Tap an aircraft to manage its movement</span></div>
+  <div class="controls"><button class="primary" id="spawnArrival">＋ Schedule arrival</button><button id="spawnDeparture">＋ Schedule departure</button><button id="buildBtn">＋ Airport investment</button></div>
+ </main>
+ <aside class="side">
+  <section class="panel"><div class="panelhead"><h2>Traffic sequence</h2><span class="pill" id="queueCount">0 flights</span></div><div class="list" id="flightList"><div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div></div></section>
+  <section class="panel"><div class="panelhead"><h2>Aircraft control</h2><span class="pill" id="selectedState">No selection</span></div><div class="selection" id="selection"><h3>Select a flight</h3><p>Choose an aircraft from the traffic sequence or tap it on the airport map. Available instructions will appear here.</p></div></section>
+  <section class="panel"><div class="panelhead"><h2>Airport management</h2><span class="pill">LIVE</span></div><div class="selection">
+   <div style="display:flex;justify-content:space-between"><b>Passenger satisfaction</b><b id="satisfaction">100%</b></div><div class="bar"><i id="satisfactionBar" style="width:100%"></i></div>
+   <div style="display:flex;justify-content:space-between"><b>Terminal capacity</b><b id="capacity">65%</b></div><div class="bar"><i id="capacityBar" style="width:65%"></i></div>
+   <p id="investmentText">Your regional airport is ready for its first flights. Keep aircraft moving safely and invest profits into capacity.</p>
+  </div></section>
+  <section class="panel"><div class="panelhead"><h2>Operations log</h2><button id="clearLog">Clear</button></div><div class="log" id="log"><div>08:00 · Airport operations online.</div></div></section>
+ </aside>
+</div>
+<div class="footer">ATC Game · Early playable build · Simplified airport layout for performance</div>
+</div>
+<div class="overlay" id="startOverlay"><div class="modal">
+ <div class="brand"><div class="mark">ATC</div><div><small>BLUNOVARIX PRESENTS</small><h1>ATC GAME</h1></div></div>
+ <h2>Build your airport. Run the skies.</h2><p>Start with a regional airport and grow a busy, efficient operation. Manage aircraft movements, keep passengers happy and invest in your facilities.</p>
+ <label for="airportSelect">Choose your starting airport</label><select id="airportSelect"><option>Southampton (EGHI)</option><option>Bristol (EGGD)</option><option>Manchester (EGCC)</option><option>Edinburgh (EGPH)</option><option>Dublin (EIDW)</option><option>Belfast International (EGAA)</option></select>
+ <div class="choices"><button class="choice" id="easyMode"><b>Regional start</b><small>Lower traffic, smaller budget pressure. Recommended for learning.</small></button><button class="choice" id="busyMode"><b>Busy airport</b><small>More traffic and greater management challenge.</small></button></div>
+ <button class="primary" style="width:100%;padding:12px" id="startBtn">Start operations</button>
+</div></div>
+<div id="toast" class="toast hidden"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const state={airport:"Southampton (EGHI)",time:480,money:250000,flights:[],selected:null,paused:false,speed:1,score:100,satisfaction:100,capacity:65,mode:"regional",nextId:1,lastSpawn:0,started:false};
+const names=["BAW","EZY","RYR","LOG","SHT","KLM","SAS","AUA","EIN","WZZ"];
+const types=["A320","B738","E190","A319","AT76","B789"];
+const stands=[{x:665,y:92},{x:700,y:92},{x:735,y:92},{x:685,y:475},{x:720,y:475},{x:755,y:475}];
+const money=n=>"£"+Math.round(n).toLocaleString("en-GB");
+const time=()=>String(Math.floor(state.time/60)%24).padStart(2,"0")+":"+String(state.time%60).padStart(2,"0");
+function log(msg){const el=$("log"),d=document.createElement("div");d.textContent=time()+" · "+msg;el.prepend(d);while(el.children.length>30)el.lastChild.remove()}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),2100)}
+function update(){
+ $("clock").textContent=time();$("money").textContent=money(state.money);$("traffic").textContent=state.flights.length;$("rating").textContent=state.score+"%";$("airportName").textContent=state.airport;
+ $("queueCount").textContent=state.flights.length+" flights";$("satisfaction").textContent=state.satisfaction+"%";$("satisfactionBar").style.width=state.satisfaction+"%";$("capacity").textContent=state.capacity+"%";$("capacityBar").style.width=state.capacity+"%";
+ $("pauseBtn").textContent=state.paused?"▶ Resume":"Ⅱ Pause";$("speedBtn").textContent=state.speed+"×";
+ renderFlights();renderPlanes();renderSelection();
+}
+function addFlight(kind){
+ if(state.flights.length>=12){toast("Traffic sequence is full. Clear aircraft before adding more.");return}
+ const id=state.nextId++,call=names[(id*3+2)%names.length]+(100+id*17),stand=stands[(id-1)%stands.length];
+ const f={id,call,type:types[(id+1)%types.length],kind,status:kind==="arrival"?"Inbound":"Scheduled",x:kind==="arrival"?100:stand.x,y:kind==="arrival"?170:stand.y,stand,progress:0,wait:0};
+ state.flights.push(f);state.selected=id;log(call+" "+kind+" added to sequence.");update();
+}
+function renderFlights(){
+ const list=$("flightList");list.innerHTML="";
+ if(!state.flights.length){list.innerHTML='<div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div>';return}
+ state.flights.forEach(f=>{const b=document.createElement("div");b.className="flight"+(state.selected===f.id?" active":"");b.innerHTML="<div><strong>"+f.call+" · "+f.type+"</strong><small>"+f.kind+" · "+f.status+"</small></div><span class='pill'>"+(f.kind==="arrival"?"ARR":"DEP")+"</span>";b.onclick=()=>{state.selected=f.id;update()};list.append(b)})
+}
+function renderPlanes(){
+ const layer=$("planeLayer");layer.innerHTML="";
+ state.flights.forEach(f=>{
+ const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","aircraft"+(state.selected===f.id?" selected":""));g.setAttribute("transform","translate("+f.x+" "+f.y+")");g.onclick=()=>{state.selected=f.id;update()};
+ const c=f.kind==="arrival"?"#52d5e8":f.status==="On stand"?"#f4bd62":"#62d6a2";
+ const halo=document.createElementNS("http://www.w3.org/2000/svg","circle");halo.setAttribute("class","halo");halo.setAttribute("r","17");halo.setAttribute("fill","#0c1a25");halo.setAttribute("stroke",c);halo.setAttribute("stroke-width","2");g.append(halo);
+ const plane=document.createElementNS("http://www.w3.org/2000/svg","path");plane.setAttribute("d","M0 -12 L3 -3 L13 1 L13 4 L3 3 L2 10 L5 12 L5 14 L0 13 L-5 14 L-5 12 L-2 10 L-3 3 L-13 4 L-13 1 L-3 -3 Z");plane.setAttribute("fill",c);g.append(plane);
+ const label=document.createElementNS("http://www.w3.org/2000/svg","text");label.setAttribute("y","28");label.setAttribute("text-anchor","middle");label.setAttribute("font-size","10");label.setAttribute("font-weight","700");label.setAttribute("fill","#10202a");label.textContent=f.call;g.append(label);layer.append(g);
+ })
+}
+function renderSelection(){
+ const f=state.flights.find(x=>x.id===state.selected),el=$("selection");
+ if(!f){$("selectedState").textContent="No selection";el.innerHTML="<h3>Select a flight</h3><p>Choose an aircraft from the traffic sequence or tap it on the airport map. Available instructions will appear here.</p>";return}
+ $("selectedState").textContent=f.status;
+ let html="<h3>"+f.call+" <span class='pill'>"+f.type+"</span></h3><p>"+f.kind.toUpperCase()+" · "+f.status+" · Stand "+(stands.indexOf(f.stand)+1)+"</p><div class='actions'>";
+ if(f.kind==="arrival"&&f.status==="Inbound")html+='<button class="good" data-act="land">Clear to land</button><button class="warn" data-act="hold">Hold aircraft</button>';
+ if(f.kind==="arrival"&&f.status==="Landed")html+='<button class="primary" data-act="taxi">Taxi to stand</button>';
+ if(f.kind==="arrival"&&f.status==="Taxiing")html+='<button class="good" data-act="park">Park on stand</button>';
+ if(f.status==="On stand")html+='<button class="primary" data-act="depart">Prepare departure</button>';
+ if(f.status==="Ready")html+='<button class="good" data-act="takeoff">Clear for take-off</button>';
+ if(f.kind==="departure"&&f.status==="Scheduled")html+='<button class="good" data-act="ready">Start boarding</button>';
+ if(f.status==="Holding")html+='<button data-act="land">Resume approach</button>';
+ html+='<button class="danger" data-act="remove">Remove flight</button></div>';
+ el.innerHTML=html;el.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>action(f,b.dataset.act));
+}
+function action(f,a){
+ const messages={land:"cleared to land",hold:"in holding pattern",taxi:"taxiing to stand",park:"parked on stand",depart:"departure preparation started",takeoff:"cleared for take-off",ready:"boarding started",remove:"removed from sequence"};
+ if(a==="land"){f.status="Landed";f.x=450;f.y=259;f.wait=0}
+ if(a==="hold"){f.status="Holding";f.wait=0}
+ if(a==="taxi"){f.status="Taxiing";f.x=510;f.y=175}
+ if(a==="park"){f.status="On stand";f.x=f.stand.x;f.y=f.stand.y;state.money+=1800;state.satisfaction=Math.min(100,state.satisfaction+1)}
+ if(a==="depart"){f.kind="departure";f.status="Ready";f.x=f.stand.x;f.y=f.stand.y}
+ if(a==="ready"){f.kind="departure";f.status="Ready"}
+ if(a==="takeoff"){f.status="Departed";f.x=450;f.y=259;state.money+=2200;state.satisfaction=Math.min(100,state.satisfaction+2);setTimeout(()=>{state.flights=state.flights.filter(x=>x.id!==f.id);if(state.selected===f.id)state.selected=null;update()},500)}
+ if(a==="remove"){state.flights=state.flights.filter(x=>x.id!==f.id);state.selected=null}
+ if(a!=="remove")log(f.call+" "+messages[a]+".");else log(f.call+" removed from traffic.");
+ if(["land","taxi","park","depart","ready","takeoff"].includes(a))state.score=Math.min(100,state.score+1);
+ update();
+}
+function tick(){
+ if(state.paused||!state.started)return;
+ state.time=(state.time+state.speed)%1440;
+ state.flights.forEach(f=>{
+ if(f.status==="Inbound"){f.wait++;if(f.wait>20){state.satisfaction=Math.max(40,state.satisfaction-1);f.wait=0}if(f.x<420)f.x+=2*state.speed;else f.x=420}
+ if(f.status==="Holding"){f.wait++;f.x=420+Math.sin(f.wait/2)*18;f.y=160+Math.cos(f.wait/2)*15}
+ if(f.status==="Taxiing"){f.x=Math.min(f.stand.x,f.x+2*state.speed);f.y+=(f.stand.y-f.y)*.035*state.speed}
+ if(f.status==="Ready"&&f.kind==="departure"){f.wait++}
+ });
+ if(state.mode==="busy"&&state.time%18===0&&state.flights.length<9&&Math.random()<.35)addFlight(Math.random()<.55?"arrival":"departure");
+ update();
+}
+$("startBtn").onclick=()=>{state.airport=$("airportSelect").value;state.started=true;$("startOverlay").classList.add("hidden");log("Operations commenced at "+state.airport+".");if(state.mode==="busy"){addFlight("arrival");addFlight("departure")}update()};
+$("easyMode").onclick=()=>{state.mode="regional";$("easyMode").style.borderColor="var(--cyan)";$("busyMode").style.borderColor="var(--line)"};
+$("busyMode").onclick=()=>{state.mode="busy";$("busyMode").style.borderColor="var(--cyan)";$("easyMode").style.borderColor="var(--line)"};
+$("spawnArrival").onclick=()=>addFlight("arrival");$("spawnDeparture").onclick=()=>addFlight("departure");
+$("pauseBtn").onclick=()=>{state.paused=!state.paused;update()};$("speedBtn").onclick=()=>{state.speed=state.speed===1?2:state.speed===2?4:1;update()};
+$("clearLog").onclick=()=>$("log").innerHTML="";
+$("buildBtn").onclick=()=>{
+ const options=[{name:"Terminal expansion",cost:80000,benefit:15},{name:"Additional aircraft stand",cost:45000,benefit:10},{name:"Ground services upgrade",cost:60000,benefit:8}];
+ const pick=prompt("Airport investment:\n1. Terminal expansion (£80,000)\n2. Additional aircraft stand (£45,000)\n3. Ground services upgrade (£60,000)\n\nEnter 1, 2 or 3");
+ const o=options[Number(pick)-1];if(!o)return;if(state.money<o.cost){toast("Not enough funds for this investment.");return}
+ state.money-=o.cost;state.capacity=Math.min(100,state.capacity+o.benefit);state.satisfaction=Math.min(100,state.satisfaction+2);log(o.name+" completed. Airport capacity improved.");toast(o.name+" purchased.");update();
+};
+setInterval(tick,1000);update();
+})();
+</script>
+</body>
+</html>
