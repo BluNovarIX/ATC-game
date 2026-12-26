@@ -176,7 +176,7 @@ LEBL:{centres:[[385,170],[385,260],[650,300]],terminal:[610,430],join:[555,350],
 };
 const airportRunways={EGHI:["02/20"],EGGD:["09/27"],EGCC:["05L/23R","05R/23L"],EGPH:["06/24"],EIDW:["10L/28R","10R/28L"],EGAA:["07/25","17/35"],EGLL:["09L/27R","09R/27L"],EGKK:["08L/26R","08R/26L"],EGSS:["04/22"],EGGW:["07/25"],EGNX:["09/27"],EGNM:["14/32"],EGNT:["07/25"],EGPF:["05/23"],EGPD:["16/34"],EGFF:["12/30"],EGTE:["08/26"],EGHQ:["12/30"],EGJJ:["08/26"],LFPG:["08L/26R","08R/26L","09L/27R","09R/27L"],EHAM:["06/24","18C/36C","18L/36R","18R/36L"],EDDF:["07C/25C","07L/25R","07R/25L","18/36"],LEMD:["14L/32R","14R/32L","18L/36R","18R/36L"],LEBL:["06L/24R","06R/24L","02/20"]};
 const wind={direction:270,speed:8};
-let osmAirportData=null,osmCurrentFeatures=[],osmProjection=null,osmParkingStands=[];
+let osmAirportData=null,osmCurrentFeatures=[],osmProjection=null,osmParkingStands=[],osmTaxiGraph=[];
 async function loadAirportData(){try{const response=await fetch("./airport-data.json",{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);const data=await response.json();if(data&&data.airports){osmAirportData=data;if(state.started){applyAirportLayout();update()}}}catch(e){console.warn("Airport geometry data unavailable; using built-in fallback layouts.",e)}}
 let mapZoom=1,viewX=0,viewY=0;
 function clampMapView(){const w=900/mapZoom,h=570/mapZoom;viewX=Math.max(0,Math.min(900-w,viewX));viewY=Math.max(0,Math.min(570-h,viewY))}
@@ -247,6 +247,9 @@ function buildOSMAirportGeometry(features){
  };
  ["apron","runway","taxiway","taxilane","terminal"].forEach(kind=>usable.filter(f=>f.tags?.aeroway===kind).forEach(f=>drawPath(f,kind)));
  usable.filter(f=>["parking_position","gate","holding_position"].includes(f.tags?.aeroway)).forEach(f=>{const q=coords(f);if(!q.length)return;const p=q.reduce((a,b)=>({x:a.x+b.x/q.length,y:a.y+b.y/q.length}),{x:0,y:0}),type=f.tags.aeroway;if(type==="parking_position"||type==="gate"){osmParkingStands.push({x:p.x,y:p.y,ref:f.tags.ref||f.tags.name||String(osmParkingStands.length+1)});add("circle",{cx:p.x,cy:p.y,r:3.2,fill:"#d8e2df",stroke:"#34454a",strokeWidth:1})}else add("circle",{cx:p.x,cy:p.y,r:4,fill:"#f0c66d",stroke:"#273840",strokeWidth:1});if(f.tags.ref||f.tags.name)add("text",{x:p.x+5,y:p.y-5,fill:"#e8f0ed",fontSize:7,paintOrder:"stroke",stroke:"#17242b",strokeWidth:2}).textContent=f.tags.ref||f.tags.name});
+ osmTaxiGraph=[];const taxiLines=usable.filter(f=>["taxiway","taxilane"].includes(f.tags?.aeroway)&&!closed(f)&&f.geometry.length>1);
+ taxiLines.forEach(f=>{const q=coords(f),ids=[];q.forEach(p=>{const id=osmTaxiGraph.length;osmTaxiGraph.push({x:p.x,y:p.y,edges:[]});ids.push(id)});for(let i=1;i<ids.length;i++){const a=ids[i-1],b=ids[i],d=Math.hypot(osmTaxiGraph[a].x-osmTaxiGraph[b].x,osmTaxiGraph[a].y-osmTaxiGraph[b].y);if(d>0){osmTaxiGraph[a].edges.push(b);osmTaxiGraph[b].edges.push(a)}}});
+ const buckets=new Map(),cell=12;osmTaxiGraph.forEach((p,i)=>{const bx=Math.floor(p.x/cell),by=Math.floor(p.y/cell);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const list=buckets.get((bx+dx)+":"+ (by+dy))||[];for(const j of list){const q=osmTaxiGraph[j];if(Math.hypot(p.x-q.x,p.y-q.y)<=9&&!p.edges.includes(j)){p.edges.push(j);q.edges.push(i)}}}const key=bx+":"+by;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(i)});
  const airportName=osmAirportData?.airports?.[airportCode()]?.name||airportCode();add("text",{x:14,y:555,fill:"#c4d5d9",fontSize:10,fontWeight:700}).textContent=airportCode()+" · "+airportName.toUpperCase()+" · OPENSTREETMAP";add("text",{x:14,y:568,fill:"#8fa3a8",fontSize:8}).textContent="© OpenStreetMap contributors · ODbL";return true;
 }
 function buildAirportGeometry(){
@@ -328,7 +331,19 @@ function action(f,a){
  update();
 }
 function finishStage(f,next,duration,message){f.status=next;f.phaseTime=0;f.duration=duration;log(f.call+" "+message+".")}
-function routeForStand(f,inbound){const p=airportProfile(),join={x:p.join[0],y:p.join[1]},r=runwayGeometry(inbound?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway)),hold={x:r.threshold.x-r.v.x*24,y:r.threshold.y-r.v.y*24};return inbound?[join,{x:f.stand.x,y:f.stand.y}]:[join,hold]}
+function findOSMTaxiRoute(start,end){
+ if(!osmTaxiGraph.length)return null;
+ const nearest=point=>{let best=-1,distance=Infinity;osmTaxiGraph.forEach((n,i)=>{const d=Math.hypot(n.x-point.x,n.y-point.y);if(d<distance){distance=d;best=i}});return{index:best,distance}};
+ const a=nearest(start),b=nearest(end);if(a.index<0||b.index<0||a.distance>85||b.distance>85)return null;
+ const queue=[a.index],previous=new Int32Array(osmTaxiGraph.length);previous.fill(-2);previous[a.index]=-1;
+ for(let head=0;head<queue.length;head++){const at=queue[head];if(at===b.index)break;for(const next of osmTaxiGraph[at].edges)if(previous[next]===-2){previous[next]=at;queue.push(next)}}
+ if(previous[b.index]===-2)return null;const ids=[];for(let at=b.index;at!==-1;at=previous[at])ids.push(at);ids.reverse();return [start,...ids.slice(1,-1).map(i=>({x:osmTaxiGraph[i].x,y:osmTaxiGraph[i].y})),end];
+}
+function routeForStand(f,inbound){
+ const p=airportProfile(),join={x:p.join[0],y:p.join[1]},r=runwayGeometry(inbound?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway)),hold={x:r.threshold.x-r.v.x*24,y:r.threshold.y-r.v.y*24},start={x:f.x,y:f.y},end=inbound?{x:f.stand.x,y:f.stand.y}:hold;
+ const realRoute=osmProjection?findOSMTaxiRoute(start,end):null;if(realRoute&&realRoute.length>1)return realRoute;
+ return inbound?[join,{x:f.stand.x,y:f.stand.y}]:[join,hold];
+}
 function moveRoute(f,step,speed=1.8){
  if(!f.route||!f.route.length)return true;
  const p=f.route[f.routeIndex||0];if(!p)return true;
