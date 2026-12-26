@@ -6,11 +6,11 @@ const airports=[["EGHI","Southampton",50.9503,-1.3567],["EGGD","Bristol",51.3827
 const tags="^(runway|taxiway|taxilane|apron|terminal|gate|parking_position|holding_position)$";
 const blocks=airports.map(([,name,lat,lon])=>`way["aeroway"~"${tags}"](around:5000,${lat},${lon});node["aeroway"~"^(gate|parking_position|holding_position)$"](around:5000,${lat},${lon});`);
 const query=`[out:json][timeout:240];(\n${blocks.join("\n")}\n);out tags geom;`;
-const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+const endpoints=["https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"];
 let payload=null,lastError=null;
 for(const endpoint of endpoints){
   try{
-    const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded;charset=UTF-8","user-agent":"ATC-Game-Airport-Layout-Builder/1.0 (OpenStreetMap data)"} ,body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(260000)});
+    const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded;charset=UTF-8","user-agent":"ATC-Game-Airport-Layout-Builder/1.0 (OpenStreetMap data)"} ,body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(60000)});
     if(!response.ok)throw new Error(`${endpoint}: HTTP ${response.status}`);
     payload=await response.json();
     if(!Array.isArray(payload.elements))throw new Error("Overpass returned no elements array");
@@ -43,7 +43,7 @@ try{
 }catch(error){console.warn("OurAirports runway supplement unavailable:",String(error))}
 const counts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,v.features.length]));const tagCounts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,Object.fromEntries([...new Set(v.features.map(f=>f.tags.aeroway))].map(tag=>[tag,v.features.filter(f=>f.tags.aeroway===tag).length]))]));
 const populated=Object.values(counts).filter(n=>n>=3).length;
-console.log("OSM feature counts:",JSON.stringify(counts));console.log("OSM aeroway tag breakdown:",JSON.stringify(tagCounts));
-if(populated<Math.ceil(airports.length*.65))throw new Error(`Only ${populated}/${airports.length} airports returned useful aeroway geometry; refusing to publish an incomplete dataset.`);
+console.log("OSM feature counts:",JSON.stringify(counts));console.log("OSM aeroway tag breakdown:",JSON.stringify(tagCounts));const taxiLineCounts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,v.features.filter(f=>["taxiway","taxilane"].includes(f.tags.aeroway)&&f.geometry.length>1&&Math.hypot(f.geometry[0][0]-f.geometry.at(-1)[0],f.geometry[0][1]-f.geometry.at(-1)[1])>.00002).length]));console.log("Open taxiway/taxilane line counts:",JSON.stringify(taxiLineCounts));
+if(populated<Math.ceil(airports.length*.85))throw new Error(`Only ${populated}/${airports.length} airports returned useful aeroway geometry; refusing to publish an incomplete dataset.`);
 await writeFile("airport-data.json",JSON.stringify(result));
 console.log(`Wrote airport-data.json (${populated}/${airports.length} airports populated).`);
