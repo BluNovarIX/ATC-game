@@ -284,7 +284,7 @@ function renderSelection(){
  el.innerHTML=html;bindFlightPanel(el,f);
 }
 function action(f,a){
- if(a==="land"){f.runway=f.landingRunway||recommendedRunway();f.status="Approach";f.phaseTime=0;f.approachProgress=0;f.x=340;f.y=165;f.eta=null;log(f.call+" cleared for approach to runway "+f.runway+".")}
+ if(a==="land"){f.runway=f.landingRunway||recommendedRunway();f.landingRunway=f.runway;const r=runwayGeometry(f.runway);f.approachStart={x:r.threshold.x-r.v.x*125,y:r.threshold.y-r.v.y*125};f.status="Approach";f.phaseTime=0;f.approachProgress=0;f.x=f.approachStart.x;f.y=f.approachStart.y;f.eta=null;log(f.call+" cleared for approach to runway "+f.runway+".")}
  if(a==="hold"){f.status="Holding";f.wait=0;f.holdAltitude=f.holdAltitude||7000;f.holdPhase=f.holdPhase||0;const hp=holdPoint(f.holdPhase);f.x=hp.x;f.y=hp.y;log(f.call+" instructed to enter standard racetrack hold at "+f.holdAltitude.toLocaleString("en-GB")+" feet.")}
  if(a==="ready"){f.kind="departure";f.status="Boarding";f.phaseTime=0;f.duration=25;log(f.call+" boarding commenced.")}
  if(a==="boost"){f.speedFactor=f.speedFactor===2?1:2;toast(f.speedFactor===2?"Aircraft operations accelerated ×2":"Aircraft returned to normal speed")}
@@ -294,11 +294,7 @@ function action(f,a){
  update();
 }
 function finishStage(f,next,duration,message){f.status=next;f.phaseTime=0;f.duration=duration;log(f.call+" "+message+".")}
-function routeForStand(f,inbound){
- const top=f.stand.y<200;
- if(inbound)return top?[{x:540,y:259},{x:650,y:259},{x:650,y:135},{x:f.stand.x,y:135},{x:f.stand.x,y:f.stand.y}]:[{x:540,y:259},{x:650,y:259},{x:650,y:435},{x:f.stand.x,y:435},{x:f.stand.x,y:f.stand.y}];
- return top?[{x:f.stand.x,y:135},{x:650,y:135},{x:650,y:259},{x:420,y:259}]:[{x:f.stand.x,y:435},{x:650,y:435},{x:650,y:259},{x:420,y:259}];
-}
+function routeForStand(f,inbound){const p=airportProfile(),join={x:p.join[0],y:p.join[1]},r=runwayGeometry(inbound?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway)),hold={x:r.threshold.x-r.v.x*24,y:r.threshold.y-r.v.y*24};return inbound?[join,{x:f.stand.x,y:f.stand.y}]:[join,hold]}
 function moveRoute(f,step,speed=1.8){
  if(!f.route||!f.route.length)return true;
  const p=f.route[f.routeIndex||0];if(!p)return true;
@@ -307,39 +303,25 @@ function moveRoute(f,step,speed=1.8){
  f.heading=Math.atan2(dy,dx)*180/Math.PI+90;f.x+=dx/dist*travel;f.y+=dy/dist*travel;return false;
 }
 function tick(){
- if(state.paused||!state.started)return;
- state.time=(state.time+state.speed)%1440;const remove=[];
- state.flights.forEach(f=>{
-  const step=state.speed*(f.speedFactor||1);f.phaseTime=(f.phaseTime||0)+step;
-  if(f.status==="Inbound"){f.x=Math.min(340,f.x+1.35*step);f.y=150+Math.sin((f.x-55)/285*Math.PI)*13;f.heading=90}
-  else if(f.status==="Approach"){
-   f.approachProgress=Math.min(1,(f.approachProgress||0)+.035*step);const t=f.approachProgress,u=1-t;
-   f.x=u*u*u*340+3*u*u*t*390+3*u*t*t*425+t*t*t*450;
-   f.y=u*u*u*150+3*u*u*t*165+3*u*t*t*225+t*t*t*259;f.heading=90+Math.min(18,t*18);
-   if(t>=1){f.x=450;f.y=259;finishStage(f,"Landing",8,"crossed the runway threshold; landing roll started")}
-  }else if(f.status==="Landing"){
-   f.x=Math.min(540,f.x+2.5*step);f.y=259;f.heading=90;
-   if(f.x>=540){f.route=routeForStand(f,true);f.routeIndex=0;finishStage(f,"TaxiingIn",0,"runway vacated; taxiing via the apron taxiway to stand "+standNumber(f))}
-  }else if(f.status==="TaxiingIn"){
-   if(moveRoute(f,step,1.8)){f.x=f.stand.x;f.y=f.stand.y;f.heading=90;finishStage(f,"Deboarding",18,"parked on stand; passenger and baggage unloading started")}
-  }else if(f.status==="Deboarding"&&f.phaseTime>=f.duration){finishStage(f,"Cleaning",Math.max(5,12/state.groundEfficiency),"deboarding complete; cabin cleaning started")}
-  else if(f.status==="Cleaning"&&f.phaseTime>=f.duration){finishStage(f,"Refuelling",Math.max(6,16/state.groundEfficiency),"cleaning complete; refuelling started")}
-  else if(f.status==="Refuelling"&&f.phaseTime>=f.duration){finishStage(f,"Catering",Math.max(4,9/state.groundEfficiency),"refuelling complete; catering started")}
-  else if(f.status==="Catering"&&f.phaseTime>=f.duration){f.kind="departure";finishStage(f,"Boarding",Math.max(8,22/state.groundEfficiency),"ground services complete; outbound boarding started")}
-  else if(f.status==="Boarding"&&f.phaseTime>=f.duration){finishStage(f,"Ready",0,"boarding complete; awaiting pushback clearance")}
-  else if(f.status==="Pushback"){
-   const p=f.pushbackTo||{x:f.stand.x-18,y:f.stand.y},dx=p.x-f.x,dy=p.y-f.y,dist=Math.hypot(dx,dy),travel=1.1*step;
-   if(dist<=travel){f.x=p.x;f.y=p.y;f.route=routeForStand(f,false);f.routeIndex=0;finishStage(f,"TaxiingOut",0,"pushback complete; taxiing along apron taxiway to runway holding point")}else{f.heading=Math.atan2(dy,dx)*180/Math.PI+90;f.x+=dx/dist*travel;f.y+=dy/dist*travel}
-  }else if(f.status==="TaxiingOut"){
-   if(moveRoute(f,step,1.65)){f.route=null;f.x=420;f.y=259;f.heading=90;finishStage(f,"HoldingPoint",5,"reached runway holding point for runway "+(f.takeoffRunway||recommendedRunway()))}
-  }else if(f.status==="HoldingPoint"&&f.phaseTime>=f.duration){finishStage(f,"RunwayEntry",4,"line-up clearance issued; entering assigned runway")}
-  else if(f.status==="RunwayEntry"&&f.phaseTime>=f.duration){f.x=450;f.y=259;f.heading=90;finishStage(f,"TakeoffRoll",12,"lined up on runway "+(f.takeoffRunway||recommendedRunway())+"; take-off roll commenced")}
-  else if(f.status==="TakeoffRoll"){
-   f.x=Math.min(900,f.x+5.5*step);f.y=259;f.heading=90;
-   if(f.x>=880){log(f.call+" lifted off runway "+(f.takeoffRunway||recommendedRunway())+" and departed.");state.money+=2200;state.satisfaction=Math.min(100,state.satisfaction+1);remove.push(f.id)}
-  }else if(f.status==="Holding"){f.holdPhase=((f.holdPhase||0)+step/90)%1;const hp=holdPoint(f.holdPhase);f.x=hp.x;f.y=hp.y}
+ if(state.paused||!state.started)return;state.time=(state.time+state.speed)%1440;const remove=[];
+ state.flights.forEach(f=>{const step=state.speed*(f.speedFactor||1);f.phaseTime=(f.phaseTime||0)+step;
+ if(f.status==="Inbound"){f.x=Math.min(340,f.x+1.35*step);f.y=150+Math.sin((f.x-55)/285*Math.PI)*13;f.heading=90}
+ else if(f.status==="Approach"){const r=runwayGeometry(f.landingRunway||f.runway),s=f.approachStart||{x:r.threshold.x-r.v.x*125,y:r.threshold.y-r.v.y*125};f.approachProgress=Math.min(1,(f.approachProgress||0)+.035*step);const t=f.approachProgress;f.x=s.x+(r.threshold.x-s.x)*t;f.y=s.y+(r.threshold.y-s.y)*t;f.heading=r.heading;if(t>=1){f.x=r.threshold.x;f.y=r.threshold.y;f.landingProgress=0;finishStage(f,"Landing",8,"crossed runway "+(f.landingRunway||f.runway)+" threshold; landing roll started")}}
+ else if(f.status==="Landing"){const r=runwayGeometry(f.landingRunway||f.runway);f.landingProgress=Math.min(1,(f.landingProgress||0)+2.5*step/145);f.x=r.threshold.x+r.v.x*145*f.landingProgress;f.y=r.threshold.y+r.v.y*145*f.landingProgress;f.heading=r.heading;if(f.landingProgress>=1){f.route=routeForStand(f,true);f.routeIndex=0;finishStage(f,"TaxiingIn",0,"runway vacated; taxiing via airport apron to stand "+standNumber(f))}}
+ else if(f.status==="TaxiingIn"){if(moveRoute(f,step,1.8)){f.x=f.stand.x;f.y=f.stand.y;finishStage(f,"Deboarding",18,"parked on stand; passenger and baggage unloading started")}}
+ else if(f.status==="Deboarding"&&f.phaseTime>=f.duration)finishStage(f,"Cleaning",Math.max(5,12/state.groundEfficiency),"deboarding complete; cabin cleaning started");
+ else if(f.status==="Cleaning"&&f.phaseTime>=f.duration)finishStage(f,"Refuelling",Math.max(6,16/state.groundEfficiency),"cleaning complete; refuelling started");
+ else if(f.status==="Refuelling"&&f.phaseTime>=f.duration)finishStage(f,"Catering",Math.max(4,9/state.groundEfficiency),"refuelling complete; catering started");
+ else if(f.status==="Catering"&&f.phaseTime>=f.duration){f.kind="departure";finishStage(f,"Boarding",Math.max(8,22/state.groundEfficiency),"ground services complete; outbound boarding started")}
+ else if(f.status==="Boarding"&&f.phaseTime>=f.duration)finishStage(f,"Ready",0,"boarding complete; awaiting pushback clearance");
+ else if(f.status==="Pushback"){const p=f.pushbackTo||{x:f.stand.x-18,y:f.stand.y},dx=p.x-f.x,dy=p.y-f.y,dist=Math.hypot(dx,dy),travel=1.1*step;if(dist<=travel){f.x=p.x;f.y=p.y;f.route=routeForStand(f,false);f.routeIndex=0;finishStage(f,"TaxiingOut",0,"pushback complete; taxiing to runway "+(f.takeoffRunway||f.runway))}else{f.heading=Math.atan2(dy,dx)*180/Math.PI+90;f.x+=dx/dist*travel;f.y+=dy/dist*travel}}
+ else if(f.status==="TaxiingOut"){if(moveRoute(f,step,1.65)){f.route=null;finishStage(f,"HoldingPoint",5,"reached holding point for runway "+(f.takeoffRunway||f.runway))}}
+ else if(f.status==="HoldingPoint"&&f.phaseTime>=f.duration)finishStage(f,"RunwayEntry",4,"line-up clearance issued; entering assigned runway");
+ else if(f.status==="RunwayEntry"&&f.phaseTime>=f.duration){const r=runwayGeometry(f.takeoffRunway||f.runway);f.x=r.threshold.x;f.y=r.threshold.y;f.takeoffProgress=0;f.heading=r.heading;finishStage(f,"TakeoffRoll",12,"lined up on runway "+(f.takeoffRunway||f.runway)+"; take-off roll commenced")}
+ else if(f.status==="TakeoffRoll"){const r=runwayGeometry(f.takeoffRunway||f.runway);f.takeoffProgress=(f.takeoffProgress||0)+5.5*step;f.x=r.threshold.x+r.v.x*f.takeoffProgress;f.y=r.threshold.y+r.v.y*f.takeoffProgress;f.heading=r.heading;if(f.takeoffProgress>=610){log(f.call+" lifted off runway "+(f.takeoffRunway||f.runway)+" and departed.");state.money+=2200;state.satisfaction=Math.min(100,state.satisfaction+1);remove.push(f.id)}}
+ else if(f.status==="Holding"){f.holdPhase=(f.holdPhase||0)+.0015*step;const hp=holdPoint(f.holdPhase);f.x=hp.x;f.y=hp.y;f.heading=90}
  });
- if(remove.length){state.flights=state.flights.filter(f=>!remove.includes(f.id));if(remove.includes(state.selected))state.selected=null}
+ if(remove.length)state.flights=state.flights.filter(f=>!remove.includes(f.id));
  if(state.flights.length<Math.min(12,6+state.terminalLevel*2)&&state.time-state.lastSpawn>=({low:34,normal:19,high:12,veryhigh:7}[state.trafficLevel]||19)){state.lastSpawn=state.time;addFlight(Math.random()<.53?"arrival":"departure",true)}
  update();
 }
