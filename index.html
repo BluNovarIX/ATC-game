@@ -224,7 +224,7 @@ function runwayGeometry(end){
 }
 function applyAirportLayout(){
  const p=airportProfile(),entry=osmAirportData?.airports?.[airportCode()];if(entry?.runways?.length){const real=entry.runways.filter(r=>r.le_ident&&r.he_ident);if(real.length)airportRunways[airportCode()]=real.map(r=>r.le_ident+"/"+r.he_ident)}osmCurrentFeatures=entry?.features||[];osmProjection=null;osmParkingStands=[];
- if(osmCurrentFeatures.length&&buildOSMAirportGeometry(osmCurrentFeatures)){ $("fallbackAirportGeometry").style.display="none";$("mapSourceLabel").textContent="OPENSTREETMAP AIRFIELD DATA";if(osmParkingStands.length)stands=osmParkingStands;else stands=p.stands.map(([x,y])=>({x,y}))}
+ if(osmCurrentFeatures.length&&buildOSMAirportGeometry(osmCurrentFeatures)){ $("fallbackAirportGeometry").style.display="none";$("mapSourceLabel").textContent="© OpenStreetMap contributors · ODbL";if(osmParkingStands.length)stands=osmParkingStands;else stands=p.stands.map(([x,y])=>({x,y}))}
  else{$("fallbackAirportGeometry").style.display="";$("mapSourceLabel").textContent="SCHEMATIC AIRPORT PLAN · NOT TO SCALE";stands=p.stands.map(([x,y])=>({x,y}));buildAirportGeometry()}
  $("runwayText").textContent=runwayList().join(" · ")+" · RUNWAYS";
  $("airportMap").setAttribute("aria-label",state.airport+" airport operations diagram sourced from OpenStreetMap where available");
@@ -252,7 +252,7 @@ function buildOSMAirportGeometry(features){
  osmTaxiGraph=[];const taxiLines=usable.filter(f=>["taxiway","taxilane"].includes(f.tags?.aeroway)&&!closed(f)&&f.geometry.length>1);
  taxiLines.forEach(f=>{const q=coords(f),ids=[];q.forEach(p=>{const id=osmTaxiGraph.length;osmTaxiGraph.push({x:p.x,y:p.y,edges:[]});ids.push(id)});for(let i=1;i<ids.length;i++){const a=ids[i-1],b=ids[i],d=Math.hypot(osmTaxiGraph[a].x-osmTaxiGraph[b].x,osmTaxiGraph[a].y-osmTaxiGraph[b].y);if(d>0){osmTaxiGraph[a].edges.push(b);osmTaxiGraph[b].edges.push(a)}}});
  const buckets=new Map(),cell=12;osmTaxiGraph.forEach((p,i)=>{const bx=Math.floor(p.x/cell),by=Math.floor(p.y/cell);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const list=buckets.get((bx+dx)+":"+ (by+dy))||[];for(const j of list){const q=osmTaxiGraph[j];if(Math.hypot(p.x-q.x,p.y-q.y)<=9&&!p.edges.includes(j)){p.edges.push(j);q.edges.push(i)}}}const key=bx+":"+by;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(i)});
- const airportName=osmAirportData?.airports?.[airportCode()]?.name||airportCode();add("text",{x:14,y:555,fill:"#c4d5d9",fontSize:10,fontWeight:700}).textContent=airportCode()+" · "+airportName.toUpperCase()+" · OPENSTREETMAP";add("text",{x:14,y:568,fill:"#8fa3a8",fontSize:8}).textContent="© OpenStreetMap contributors · ODbL";return true;
+ const airportName=osmAirportData?.airports?.[airportCode()]?.name||airportCode();add("text",{x:14,y:530,fill:"#c4d5d9",fontSize:10,fontWeight:700}).textContent=airportCode()+" · "+airportName.toUpperCase()+" · OSM DATA";return true;
 }
 function buildAirportGeometry(){
  const g=$("airportGeometry");g.innerHTML="";const pairs=runwayList(),p=airportProfile();
@@ -262,7 +262,7 @@ function buildAirportGeometry(){
  pairs.forEach((pair,i)=>{const r=runwayGeometry(pair.split("/")[0]),gr=add("g",{transform:"rotate("+(r.heading-90)+" "+r.x+" "+r.y+")"});add("rect",{x:r.x-280,y:r.y-22,width:560,height:44,rx:2,fill:"#3b454b",stroke:"#859398","stroke-width":2},gr);add("rect",{x:r.x-270,y:r.y-17,width:540,height:34,fill:"#252f36"},gr);add("path",{d:"M"+(r.x-260)+" "+r.y+"H"+(r.x+260),stroke:"#e7e1c8","stroke-width":1.5,"stroke-dasharray":"18 12"},gr);const [u,v]=pair.split("/");add("text",{x:r.x-255,y:r.y-27,fill:"#fff","font-size":13,"font-weight":800,"text-anchor":"middle"},gr).textContent=u;add("text",{x:r.x+255,y:r.y-27,fill:"#fff","font-size":13,"font-weight":800,"text-anchor":"middle"},gr).textContent=v;add("text",{x:r.x,y:r.y+5,fill:"#dce4e6","font-size":10,"text-anchor":"middle"},gr).textContent="RWY "+(i+1);const ex={x:r.x+r.v.x*95,y:r.y+r.v.y*95};path("M"+ex.x+" "+ex.y+" L"+jx+" "+jy,13,"#56646a");path("M"+ex.x+" "+ex.y+" L"+jx+" "+jy,1.2,"#d7d2ba")});
  const [x,y]=p.terminal;add("rect",{x:x-88,y:y-35,width:176,height:70,rx:8,fill:"#aab9bd",stroke:"#e3edef","stroke-width":2});add("rect",{x:x-76,y:y-24,width:152,height:48,rx:4,fill:"#6d858e"});add("text",{x,y:y+5,fill:"#10202a","font-size":13,"font-weight":800,"text-anchor":"middle"}).textContent=airportCode()+" TERMINAL";
  stands.forEach((s,i)=>{const top=s.y<y,sy=top?y-58:y+42;path("M"+x+" "+(top?y-35:y+35)+" L"+s.x+" "+sy,7,"#58666b");add("rect",{x:s.x-16,y:sy-8,width:32,height:16,rx:3,fill:"#d7e0df",stroke:"#71858a","stroke-width":1});add("text",{x:s.x,y:sy+3,fill:"#15242a","font-size":8,"font-weight":700,"text-anchor":"middle"}).textContent=""+(i+1)});
- add("text",{x:16,y:550,fill:"#fff","font-size":10}).textContent=airportCode()+" · AIRPORT DIAGRAM · SIMPLIFIED REDRAW";
+ add("text",{x:16,y:530,fill:"#fff","font-size":10}).textContent=airportCode()+" · FALLBACK AIRPORT DIAGRAM";
 }
 function selectFlight(id){state.selected=id;showTab("control");$("aircraftDrawer").classList.add("hidden");update()}
 let activeTab="traffic",flightListMode="arrival";
