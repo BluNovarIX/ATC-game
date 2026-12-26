@@ -127,7 +127,7 @@ body{min-height:0}
  .controls button{min-height:34px;font-size:10px}
 }
 @media(max-width:380px){.topactions #saveExitBtn{display:none}.maplegend span:last-child{display:none}}
-#radarMap{display:block;width:100%;height:auto;max-height:48vh;background:#07151a;border:1px solid #28564f;border-radius:8px}.radarWindow{position:relative;margin:10px 0}.radarWindow #radarReadout{position:absolute;right:8px;top:8px;padding:5px 7px;background:#071b1ce8;border:1px solid #28645b;border-radius:6px;color:#9de0c7;font-size:10px}.overlay#atcOverlay{z-index:8}.overlay#atcOverlay .modal{width:min(1100px,100%);max-height:96dvh;overflow:auto}#atcOverlay .atcgrid{padding:0}</style>
+#radarMap{display:block;width:100%;height:auto;max-height:48vh;background:#07151a;border:1px solid #28564f;border-radius:8px}.radarWindow{position:relative;margin:10px 0}.radarWindow #radarReadout{position:absolute;right:8px;top:8px;padding:5px 7px;background:#071b1ce8;border:1px solid #28645b;border-radius:6px;color:#9de0c7;font-size:10px}.overlay#atcOverlay{z-index:8}.overlay#atcOverlay .modal{width:min(1100px,100%);max-height:96dvh;overflow:auto}#atcOverlay .atcgrid{padding:0}#tabs button span{display:inline-block;min-width:15px;padding:1px 4px;border-radius:8px;background:#0b151d;color:#8faeb8;font-size:9px}#tabs button.on span{background:#28616b;color:#e8ffff}</style>
 </head>
 <body>
 <div class="app">
@@ -168,7 +168,7 @@ body{min-height:0}
  <aside id="dock" class="side">
   <button id="ph" aria-expanded="true" aria-label="Minimise ATC panel"><span class="dock-title">ATC OPERATIONS</span><span id="dockSummary">Airport traffic and management</span><span id="chev">⌄</span></button>
   <nav id="tabs" aria-label="Airport operations">
-   <button id="arrivalListBtn" data-t="traffic" class="on" title="Show arrivals">↘ <small>Arrivals</small></button><button id="departureListBtn" data-t="traffic" title="Show departures">↗ <small>Departures</small></button>
+   <button id="arrivalListBtn" data-t="traffic" class="on" title="Show arrivals">↘ <small>Arrivals</small><span id="arrivalCount">0</span></button><button id="departureListBtn" data-t="traffic" title="Show departures">↗ <small>Departures</small><span id="departureCount">0</span></button>
    <button data-t="control" title="Aircraft control">⌖ <small>Control</small></button>
    <button data-t="airport" title="Airport management">▦ <small>Airport</small></button>
    <button data-t="finance" title="Finance">£ <small>Finance</small></button>
@@ -401,7 +401,7 @@ const airlineInfo={AUR:{name:"Aurora Air",tag:"AURORA",color:"#d8b65a"},VNT:{nam
  const list=$("flightList");list.innerHTML="";
  const arrivals=state.flights.filter(f=>f.kind==="arrival"),departures=state.flights.filter(f=>f.kind==="departure");
  $("arrivalCount").textContent=arrivals.length;$("departureCount").textContent=departures.length;
- $("arrivalListBtn").classList.toggle("active",flightListMode==="arrival");$("departureListBtn").classList.toggle("active",flightListMode==="departure");
+ $("arrivalListBtn").classList.toggle("on",flightListMode==="arrival");$("departureListBtn").classList.toggle("on",flightListMode==="departure");
  const rows=flightListMode==="arrival"?arrivals:departures;
  if(!rows.length){list.innerHTML='<div class="muted" style="padding:12px">No '+(flightListMode==="arrival"?"arriving":"departing")+' aircraft in the sequence.</div>';return}
  rows.forEach(f=>{const b=document.createElement("div");b.className="flight"+(state.selected===f.id?" active":"");b.innerHTML="<div><strong>"+f.call+" · "+f.type+"</strong><small>"+(f.origin||"")+" → "+(f.destination||"")+"<br>"+f.status+" · RWY "+(f.kind==="arrival"?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway))+"</small></div><span class='pill airline-pill' style='--airline:"+airlineColor(f)+"'>"+airlineFor(f).tag+"</span>";b.onclick=()=>selectFlight(f.id);list.append(b)})
