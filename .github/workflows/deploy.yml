@@ -25,6 +25,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Build airport movement-area data from OpenStreetMap
+        run: node scripts/build-airport-data.mjs
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
