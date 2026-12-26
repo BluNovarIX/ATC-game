@@ -77,7 +77,7 @@
 (()=>{
 const $=id=>document.getElementById(id);
 const state={airport:"Southampton (EGHI)",time:480,money:250000,flights:[],selected:null,paused:false,speed:1,score:100,satisfaction:100,capacity:65,mode:"regional",nextId:1,lastSpawn:0,started:false};
-const names=["BAW","EZY","RYR","LOG","SHT","KLM","SAS","AUA","EIN","WZZ"];
+const names=["AUR","VNT","NVA","ORB","CLD","STR","LUM","ARC","ZEP","MTR"];
 const types=["A320","B738","E190","A319","AT76","B789"];
 const stands=[{x:665,y:92},{x:700,y:92},{x:735,y:92},{x:685,y:475},{x:720,y:475},{x:755,y:475}];
 const money=n=>"£"+Math.round(n).toLocaleString("en-GB");
@@ -102,10 +102,10 @@ function addFlight(kind){
  const f={id,call,type:types[(id+1)%types.length],kind,status:kind==="arrival"?"Inbound":"Scheduled",x:kind==="arrival"?100:stand.x,y:kind==="arrival"?170:stand.y,stand,progress:0,wait:0,phaseTime:0};
  state.flights.push(f);state.selected=id;log(call+" "+kind+" added to sequence.");update();
 }
-function airlineColor(f){const code=String(f.call||"").match(/^[A-Z]+/)?.[0]||"";const colours={BAW:"#d8b65a",EZY:"#f28b35",RYR:"#70b8e8",LOG:"#e6e9ec",SHT:"#d8b65a",KLM:"#65a9e8",SAS:"#b6c9d8",AUA:"#df6f75",EIN:"#62c98a",WZZ:"#d58ae8"};return colours[code]||"#8cc7b7"};function renderFlights(){
+const airlineInfo={AUR:{name:"Aurora Air",tag:"AURORA",color:"#d8b65a"},VNT:{name:"Vantage Airways",tag:"VANTAGE",color:"#f28b35"},NVA:{name:"Nova Air",tag:"NOVA",color:"#70b8e8"},ORB:{name:"Orbit Airlines",tag:"ORBIT",color:"#e6e9ec"},CLD:{name:"Cloudline",tag:"CLOUD",color:"#65a9e8"},STR:{name:"Starling Air",tag:"STARLING",color:"#b6c9d8"},LUM:{name:"Lumen Airways",tag:"LUMEN",color:"#df6f75"},ARC:{name:"Arcadia Air",tag:"ARCADIA",color:"#62c98a"},ZEP:{name:"Zephyr Airlines",tag:"ZEPHYR",color:"#d58ae8"},MTR:{name:"MetroJet",tag:"METRO",color:"#8cc7b7"}};function airlineFor(f){const code=String(f.call||"").match(/^[A-Z]+/)?.[0]||"";return airlineInfo[code]||{name:"Independent Flight",tag:"INDEPENDENT",color:"#8cc7b7"}}function airlineColor(f){return airlineFor(f).color}function renderFlights(){
  const list=$("flightList");list.innerHTML="";
  if(!state.flights.length){list.innerHTML='<div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div>';return}
- state.flights.forEach(f=>{const b=document.createElement("div");b.className="flight"+(state.selected===f.id?" active":"");b.innerHTML="<div><strong>"+f.call+" · "+f.type+"</strong><small>"+f.kind+" · "+f.status+"</small></div><span class='pill airline-pill' style='--airline:"+airlineColor(f)+"'>"+(f.call.match(/^[A-Z]+/)||["FLT"])[0]+"</span>";b.onclick=()=>selectFlight(f.id);list.append(b)})
+ state.flights.forEach(f=>{const b=document.createElement("div");b.className="flight"+(state.selected===f.id?" active":"");b.innerHTML="<div><strong>"+f.call+" · "+f.type+"</strong><small>"+f.kind+" · "+f.status+"</small></div><span class='pill airline-pill' style='--airline:"+airlineColor(f)+"'>"+airlineFor(f).tag+"</span>";b.onclick=()=>selectFlight(f.id);list.append(b)})
 }
 function renderPlanes(){
  const layer=$("planeLayer");layer.innerHTML="";
