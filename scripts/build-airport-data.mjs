@@ -1,0 +1,42 @@
+// Build airport movement-area geometry from OpenStreetMap's aeroway features.
+// Data is generated at deploy time so the published game carries a static snapshot.
+import { writeFile } from "node:fs/promises";
+
+const airports=[["EGHI","Southampton",50.9503,-1.3567],["EGGD","Bristol",51.3827,-2.7191],["EGCC","Manchester",53.3537,-2.275],["EGPH","Edinburgh",55.95,-3.3725],["EIDW","Dublin",53.4213,-6.2701],["EGAA","Belfast International",54.6575,-6.2158],["EGLL","London Heathrow",51.47,-0.4543],["EGKK","London Gatwick",51.1537,-0.1821],["EGSS","London Stansted",51.885,-0.235],["EGGW","London Luton",51.8747,-0.3683],["EGNX","East Midlands",52.8311,-1.3281],["EGNM","Leeds Bradford",53.8659,-1.6606],["EGNT","Newcastle",55.0375,-1.6917],["EGPF","Glasgow",55.8719,-4.4331],["EGPD","Aberdeen",57.2019,-2.1978],["EGFF","Cardiff",51.3967,-3.3433],["EGTE","Exeter",50.7344,-3.4139],["EGHQ","Newquay",50.4406,-4.9954],["EGJJ","Jersey",49.2079,-2.1955],["LFPG","Paris Charles de Gaulle",49.0097,2.5479],["EHAM","Amsterdam Schiphol",52.3086,4.7639],["EDDF","Frankfurt",50.0379,8.5622],["LEMD","Madrid Barajas",40.4983,-3.5676],["LEBL","Barcelona El Prat",41.2974,2.0833]];
+const tags="^(runway|taxiway|taxilane|apron|terminal|gate|parking_position|holding_position)$";
+const blocks=airports.map(([,name,lat,lon])=>`way["aeroway"~"${tags}"](around:5000,${lat},${lon});node["aeroway"~"^(gate|parking_position|holding_position)$"](around:5000,${lat},${lon});`);
+const query=`[out:json][timeout:240];(\n${blocks.join("\n")}\n);out tags geom;`;
+const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+let payload=null,lastError=null;
+for(const endpoint of endpoints){
+  try{
+    const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded;charset=UTF-8","user-agent":"ATC-Game-Airport-Layout-Builder/1.0 (OpenStreetMap data)"} ,body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(260000)});
+    if(!response.ok)throw new Error(`${endpoint}: HTTP ${response.status}`);
+    payload=await response.json();
+    if(!Array.isArray(payload.elements))throw new Error("Overpass returned no elements array");
+    break;
+  }catch(error){lastError=error;console.warn(String(error));}
+}
+if(!payload)throw new Error("Unable to retrieve OpenStreetMap airport features: "+String(lastError));
+const result={source:"© OpenStreetMap contributors",license:"Open Database License (ODbL)",generatedAt:new Date().toISOString(),airports:{}};
+for(const [code,name,lat,lon] of airports)result.airports[code]={name,center:[lat,lon],features:[]};
+const seen=new Set();
+const distance=(a,b,c,d)=>{const x=(d-b)*Math.cos((a+c)*Math.PI/360),y=c-a;return Math.hypot(x,y)*111.32};
+for(const el of payload.elements||[]){
+  if(!el.tags?.aeroway)continue;
+  const key=el.type+"/"+el.id;if(seen.has(key))continue;seen.add(key);
+  let coords=[];
+  if(el.type==="node"&&Number.isFinite(el.lat)&&Number.isFinite(el.lon))coords=[[el.lon,el.lat]];
+  else if(Array.isArray(el.geometry))coords=el.geometry.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)).map(p=>[p.lon,p.lat]);
+  if(!coords.length)continue;
+  const mid=coords.reduce((a,p)=>[a[0]+p[0]/coords.length,a[1]+p[1]/coords.length],[0,0]);
+  let best=null,bestDistance=Infinity;
+  for(const [code,name,alat,alon] of airports){const d=distance(alat,alon,mid[1],mid[0]);if(d<bestDistance){bestDistance=d;best=code;}}
+  if(bestDistance<=5.5)result.airports[best].features.push({type:el.type,tags:el.tags,geometry:coords});
+}
+const counts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,v.features.length]));
+const populated=Object.values(counts).filter(n=>n>=3).length;
+console.log("OSM feature counts:",JSON.stringify(counts));
+if(populated<Math.ceil(airports.length*.65))throw new Error(`Only ${populated}/${airports.length} airports returned useful aeroway geometry; refusing to publish an incomplete dataset.`);
+await writeFile("airport-data.json",JSON.stringify(result));
+console.log(`Wrote airport-data.json (${populated}/${airports.length} airports populated).`);
