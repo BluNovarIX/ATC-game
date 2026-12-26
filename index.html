@@ -26,6 +26,44 @@
 .side.menu-collapsed{width:178px;max-height:48px}.side.menu-collapsed .sideTabs,.side.menu-collapsed>[data-panel]{display:none!important}.side.menu-collapsed .sideDockHead{border:0}
 .mapViewport,.airport{touch-action:none}.airport{cursor:grab}
 @media(max-width:700px){.side{left:7px;top:calc(48px + env(safe-area-inset-top,0px));width:min(300px,calc(100vw - 14px));max-height:calc(100dvh - 60px)}.side>[data-panel]{max-height:48dvh}.side>[data-panel] .list{max-height:38dvh}.side.menu-collapsed{width:174px;max-height:46px}.topactions{gap:4px}.topactions button{padding:6px 7px;font-size:11px}}
+
+/* Rebuilt floating ATC dock: follows the compact Emergency Dispatcher panel pattern. */
+.layout{display:block;padding-bottom:8px}
+.side#dock{position:fixed;left:7px;right:7px;top:auto;bottom:calc(7px + env(safe-area-inset-bottom,0px));width:auto;height:min(43dvh,390px);max-height:calc(100dvh - 58px);display:flex;flex-direction:column;gap:0;z-index:20;background:#101a23;border:1px solid #38515d;border-radius:14px;box-shadow:0 5px 24px #0009;overflow:hidden;transition:height .18s ease}
+#ph{flex:0 0 auto;width:100%;min-height:44px;display:flex;align-items:center;gap:10px;text-align:left;padding:7px 12px;border:0;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0;background:#14232d;font-size:12px}
+#ph .dock-title{font-weight:900;letter-spacing:.07em;color:#e5f9fb}
+#dockSummary{flex:1;color:var(--muted);font-size:10px}
+#chev{font-size:17px;color:var(--cyan)}
+#tabs{display:flex;flex:0 0 auto;gap:5px;padding:4px 7px 7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid var(--line)}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:0 0 auto;min-width:66px;min-height:38px;padding:5px 8px;font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column;background:#172630;border:1px solid transparent;border-radius:7px}
+#tabs button small{font-size:9px;color:var(--muted)}
+#tabs button.on{background:#1b3b43;border-color:#3d9aa4;color:#efffff}
+#tabs button.on small{color:#e9ffff}
+#pn{flex:1;min-height:0;overflow:auto;padding:7px 9px calc(10px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#pn>[data-panel]{display:block;border:0;border-radius:0;background:transparent;overflow:visible}
+#pn>[data-panel].hidden{display:none!important}
+#pn .panelhead{position:sticky;top:-7px;z-index:2;background:#101a23;padding:6px 4px}
+#pn .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:none;padding:6px 0}
+#pn .flight{min-height:54px;padding:8px;border-radius:7px}
+#pn .selection{padding:7px 4px}
+#pn .log{max-height:100%;padding:4px}
+.traffic-switch{display:flex;gap:6px;padding:6px 0}
+.traffic-switch button{flex:1;min-height:36px;border-radius:6px;background:#172630;font-size:11px;font-weight:800;letter-spacing:.04em}
+.traffic-switch button.active{background:#1b3b43;border-color:#3d9aa4;color:#eaffff}
+.traffic-switch span{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:10px;background:#0c151d;color:var(--cyan)}
+.side#dock.panel-closed{height:46px;max-height:46px;border-radius:24px}
+#dock.panel-closed #ph{min-height:46px;border-radius:24px;border:0}
+#dock.panel-closed #tabs,#dock.panel-closed #pn{display:none}
+.mapViewport{touch-action:none!important;overscroll-behavior:contain}
+.airport{touch-action:none!important;user-select:none;-webkit-user-select:none;cursor:grab}
+.mapViewport.is-panning .airport{cursor:grabbing}
+@media(max-width:700px){
+ .side#dock{left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));height:min(42dvh,360px);max-height:calc(100dvh - 54px)}
+ #pn .list{grid-template-columns:1fr}
+ #tabs button{min-width:58px;min-height:38px}
+ #dock.panel-closed{height:46px;max-height:46px}
+}
 </style>
 </head>
 <body>
@@ -41,7 +79,7 @@
 <div class="layout">
  <main class="panel">
   <div class="panelhead"><h2 id="airportName">Airport overview</h2><div><button id="pauseBtn">Ⅱ Pause</button> <button id="speedBtn">1×</button></div></div>
-  <div class="mapwrap"><div class="mapViewport"><div class="mapZoom"><button id="zoomIn" aria-label="Zoom in">＋</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomReset" class="zoomReset">RESET</button></div>
+  <div class="mapwrap"><div class="mapViewport" id="mapViewport"><div class="mapZoom"><button id="zoomIn" aria-label="Zoom in">＋</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomReset" class="zoomReset">RESET</button></div>
    <svg class="airport" id="airportMap" viewBox="0 0 900 570" role="img" aria-label="Simplified overhead airport map">
     <defs><pattern id="grass" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#78927c"/><path d="M0 8L44 2M0 34L44 40" stroke="#819b84" stroke-width="1" opacity=".5"/></pattern></defs>
     <rect width="900" height="570" fill="url(#grass)"/>
@@ -64,24 +102,30 @@
   <div class="maplegend"><span><i class="dot" style="background:#52d5e8"></i>Arrival</span><span><i class="dot" style="background:#f4bd62"></i>On stand</span><span><i class="dot" style="background:#62d6a2"></i>Departure</span><span>Tap an aircraft to manage its movement</span><span>Zoom with + / − or reset</span></div>
   <div class="controls"><button id="buildBtn">＋ Airport investment</button><span class="pill">Flights generated automatically</span></div>
  </main>
- <aside class="side menu-collapsed">
-  <div class="sideDockHead"><div><b>ATC OPERATIONS</b><small>Airport control panel</small></div><button id="sideMenuToggle" aria-label="Expand operations menu" aria-expanded="false">☰</button></div>
-  <nav class="sideTabs" aria-label="Airport operations">
-   <button data-side-tab="traffic" class="active" title="Traffic" aria-label="Traffic"><span>✈</span><small>Traffic</small></button>
-   <button data-side-tab="control" title="Flight control" aria-label="Flight control"><span>⌖</span><small>Control</small></button>
-   <button data-side-tab="airport" title="Airport" aria-label="Airport"><span>▦</span><small>Airport</small></button>
-   <button data-side-tab="finance" title="Finance" aria-label="Finance"><span>£</span><small>Finance</small></button>
-   <button data-side-tab="log" title="Operations log" aria-label="Operations log"><span>≡</span><small>Log</small></button>
+ <aside id="dock" class="side">
+  <button id="ph" aria-expanded="true" aria-label="Minimise ATC panel"><span class="dock-title">ATC OPERATIONS</span><span id="dockSummary">Airport traffic and management</span><span id="chev">⌄</span></button>
+  <nav id="tabs" aria-label="Airport operations">
+   <button data-t="traffic" class="on" title="Arrivals and departures">✈ <small>Traffic</small></button>
+   <button data-t="control" title="Aircraft control">⌖ <small>Control</small></button>
+   <button data-t="airport" title="Airport management">▦ <small>Airport</small></button>
+   <button data-t="finance" title="Finance">£ <small>Finance</small></button>
+   <button data-t="log" title="Operations log">≡ <small>Log</small></button>
   </nav>
-  <section class="panel" data-panel="traffic"><div class="panelhead"><h2>Traffic sequence</h2><span class="pill" id="queueCount">0 flights</span></div><div class="list" id="flightList"><div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div></div></section>
-  <section class="panel hidden" data-panel="control"><div class="panelhead"><h2>Aircraft control</h2><span class="pill" id="selectedState">No selection</span></div><div class="selection" id="selection"><h3>Select a flight</h3><p>Choose an aircraft from the traffic sequence or tap it on the airport map. Available instructions will appear here.</p></div></section>
-  <section class="panel hidden" data-panel="airport"><div class="panelhead"><h2>Airport management</h2><span class="pill">LIVE</span></div><div class="selection">
-   <div style="display:flex;justify-content:space-between"><b>Passenger satisfaction</b><b id="satisfaction">100%</b></div><div class="bar"><i id="satisfactionBar" style="width:100%"></i></div>
-   <div style="display:flex;justify-content:space-between"><b>Terminal capacity</b><b id="capacity">65%</b></div><div class="bar"><i id="capacityBar" style="width:65%"></i></div>
-   <p id="investmentText">Your regional airport is ready for its first flights. Keep aircraft moving safely and invest profits into capacity.</p>
-  </div></section>
-  <section class="panel hidden" data-panel="log"><div class="panelhead"><h2>Operations log</h2><button id="clearLog">Clear</button></div><div class="log" id="log"><div>08:00 · Airport operations online.</div></div></section>
- <section class="panel hidden" data-panel="finance" style="margin-top:12px"><div class="panelhead"><h2>Airport finances</h2></div><div class="selection"><b>Available funds</b><h2 id="financeFunds">£250,000</h2><p>Earn revenue from completed arrivals and departures. Invest in terminal capacity, stands and ground handling to support more traffic.</p><button class="primary" id="financeBuild">Manage investments</button></div></section>
+  <div id="pn">
+   <section class="panel" data-panel="traffic">
+    <div class="panelhead"><h2>Flight traffic</h2><span class="pill" id="queueCount">0 flights</span></div>
+    <div class="traffic-switch"><button id="arrivalListBtn" class="active">ARRIVALS <span id="arrivalCount">0</span></button><button id="departureListBtn">DEPARTURES <span id="departureCount">0</span></button></div>
+    <div class="list" id="flightList"><div class="muted" style="padding:12px">Waiting for aircraft...</div></div>
+   </section>
+   <section class="panel hidden" data-panel="control"><div class="panelhead"><h2>Aircraft control</h2><span class="pill" id="selectedState">No selection</span></div><div class="selection" id="selection"><h3>Select a flight</h3><p>Choose an aircraft from the arrivals or departures list, or tap it on the airport map.</p></div></section>
+   <section class="panel hidden" data-panel="airport"><div class="panelhead"><h2>Airport management</h2><span class="pill">LIVE</span></div><div class="selection">
+    <div style="display:flex;justify-content:space-between"><b>Passenger satisfaction</b><b id="satisfaction">100%</b></div><div class="bar"><i id="satisfactionBar" style="width:100%"></i></div>
+    <div style="display:flex;justify-content:space-between"><b>Terminal capacity</b><b id="capacity">65%</b></div><div class="bar"><i id="capacityBar" style="width:65%"></i></div>
+    <p id="investmentText">Keep aircraft moving safely and invest profits into capacity.</p><div class="actions"><button id="dockBuildBtn" class="primary">Airport investments</button></div>
+   </div></section>
+   <section class="panel hidden" data-panel="finance"><div class="panelhead"><h2>Airport finances</h2></div><div class="selection"><b>Available funds</b><h2 id="financeFunds">£250,000</h2><p>Earn revenue from completed departures. Invest in terminal capacity, stands and ground handling.</p><button class="primary" id="financeBuild">Manage investments</button></div></section>
+   <section class="panel hidden" data-panel="log"><div class="panelhead"><h2>Operations log</h2><button id="clearLog">Clear</button></div><div class="log" id="log"><div>08:00 · Airport operations online.</div></div></section>
+  </div>
  </aside>
 </div>
 <div class="footer">ATC Game · Early playable build · Simplified airport layout for performance</div>
@@ -112,10 +156,24 @@ function applyMapView(){const w=900/mapZoom,h=570/mapZoom;clampMapView();$("airp
 function setMapZoom(next){const oldW=900/mapZoom,oldH=570/mapZoom,cx=viewX+oldW/2,cy=viewY+oldH/2;mapZoom=Math.max(1,Math.min(3.5,next));const w=900/mapZoom,h=570/mapZoom;viewX=cx-w/2;viewY=cy-h/2;applyMapView()}
 function resetMapView(){mapZoom=1;viewX=0;viewY=0;applyMapView()}
 function enableMapPanning(){
- const svg=$("airportMap");let drag=null;
- svg.addEventListener("pointerdown",e=>{if(e.button!==undefined&&e.button!==0)return;if(e.target.closest&&e.target.closest(".aircraft"))return;const box=svg.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:viewX,startY:viewY,boxW:box.width,boxH:box.height};try{svg.setPointerCapture(e.pointerId)}catch(_){}svg.style.cursor="grabbing"});
- svg.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,w=900/mapZoom,h=570/mapZoom;viewX=drag.startX-dx*w/Math.max(1,drag.boxW);viewY=drag.startY-dy*h/Math.max(1,drag.boxH);applyMapView()});
- const end=e=>{if(!drag||drag.id!==e.pointerId)return;drag=null;svg.style.cursor="grab"};svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);svg.addEventListener("lostpointercapture",()=>{drag=null;svg.style.cursor="grab"});
+ const viewport=$("mapViewport"),svg=$("airportMap");let drag=null;
+ viewport.style.touchAction="none";svg.style.touchAction="none";svg.style.userSelect="none";
+ viewport.addEventListener("pointerdown",e=>{
+  if(e.target.closest&&e.target.closest(".mapZoom"))return;
+  if(e.target.closest&&e.target.closest(".aircraft"))return;
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  const box=svg.getBoundingClientRect(),w=900/mapZoom,h=570/mapZoom;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:viewX,startY:viewY,boxW:box.width,boxH:box.height};
+  viewport.classList.add("is-panning");try{viewport.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+ },{passive:false});
+ viewport.addEventListener("pointermove",e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,w=900/mapZoom,h=570/mapZoom;
+  viewX=drag.startX-dx*w/Math.max(1,drag.boxW);viewY=drag.startY-dy*h/Math.max(1,drag.boxH);applyMapView();e.preventDefault();
+ },{passive:false});
+ const end=e=>{if(!drag||drag.id!==e.pointerId)return;drag=null;viewport.classList.remove("is-panning")};
+ viewport.addEventListener("pointerup",end);viewport.addEventListener("pointercancel",end);viewport.addEventListener("lostpointercapture",()=>{drag=null;viewport.classList.remove("is-panning")});
 }
 function holdPoint(p){p=((p%1)+1)%1;if(p<.25)return{x:250+p*440,y:125};if(p<.5){const a=-Math.PI/2+(p-.25)*4*Math.PI;return{x:360+35*Math.cos(a),y:160+35*Math.sin(a)}}if(p<.75)return{x:360-(p-.5)*440,y:195};const a=Math.PI/2+(p-.75)*4*Math.PI;return{x:250-35*Math.cos(a),y:160+35*Math.sin(a)}}
 function drawHolding(){const f=state.flights.find(x=>x.status==="Holding");$("holdingPattern").setAttribute("opacity",f?".9":"0");$("holdingLabel").setAttribute("opacity",f?"1":"0");if(f)$("holdingLabel").textContent="HOLDING PATTERN · "+(f.holdAltitude||7000).toLocaleString("en-GB")+" FT"}
@@ -145,17 +203,18 @@ function buildAirportGeometry(){
  add("path",{d:"M540 285H650V135H790M540 285H650V435H790M650 135V435",fill:"none",stroke:"#5a6568","stroke-width":17});add("path",{d:"M540 285H650V135H790M540 285H650V435H790M650 135V435",fill:"none",stroke:"#d7d2ba","stroke-width":1.4,"stroke-dasharray":"10 9"});add("rect",{x:675,y:105,width:145,height:55,rx:5,fill:"#d2d9d9",stroke:"#77858a","stroke-width":2});add("rect",{x:675,y:410,width:145,height:55,rx:5,fill:"#d2d9d9",stroke:"#77858a","stroke-width":2});add("text",{x:747,y:99,fill:"#fff","font-size":13,"font-weight":700,"text-anchor":"middle"}).textContent="TERMINAL / APRON";add("text",{x:747,y:485,fill:"#fff","font-size":12,"font-weight":700,"text-anchor":"middle"}).textContent="REMOTE STANDS";add("text",{x:16,y:550,fill:"#fff","font-size":10}).textContent=airportCode()+" · VIRTUAL AIRPORT · SCHEMATIC";
 }
 function selectFlight(id){state.selected=id;showTab("control");renderDrawer();update()}
-function showTab(tab){document.querySelectorAll("[data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==tab));const dock=document.querySelector(".side");if(dock)dock.classList.remove("menu-collapsed");$("sideMenuToggle")?.setAttribute("aria-expanded","true");document.querySelectorAll("[data-side-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sideTab===tab));if(tab==="finance")$("financeFunds").textContent=money(state.money)}
+let activeTab="traffic",flightListMode="arrival";
+function showTab(tab){activeTab=tab;document.querySelectorAll("#pn [data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==tab));document.querySelectorAll("#tabs button[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));$("dock").classList.toggle("panel-closed",!tab);$("ph").setAttribute("aria-expanded",String(!!tab));$("chev").textContent=tab?"⌄":"⌃";if(tab==="finance")$("financeFunds").textContent=money(state.money);if(tab==="traffic")renderFlights()}
 function bindFlightPanel(el,f){el.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{action(f,b.dataset.act);renderDrawer()});const alt=el.querySelector("[data-hold-altitude]");if(alt)alt.onchange=()=>{f.holdAltitude=Math.max(1000,Math.min(20000,Math.round(Number(alt.value)/500)*500));alt.value=f.holdAltitude;log(f.call+" holding altitude set to "+f.holdAltitude.toLocaleString("en-GB")+" feet.");update()};const rs=el.querySelector("[data-runway]");if(rs)rs.onchange=()=>{if(f.kind==="arrival")f.landingRunway=rs.value;else f.takeoffRunway=rs.value;f.runway=rs.value;log(f.call+" assigned runway "+rs.value);update()}}
 function renderDrawer(){const f=state.flights.find(x=>x.id===state.selected);if(!f){$("aircraftDrawer").classList.add("hidden");return}$("drawerTitle").textContent=f.call+" · "+f.type;$("drawerBody").innerHTML=$("selection").innerHTML;$("aircraftDrawer").classList.remove("hidden");bindFlightPanel($("drawerBody"),f)}
-function renderATC(){const fill=(id,arr)=>{const el=$(id);el.innerHTML="";if(!arr.length){el.innerHTML="<div class=atcitem>No flights in sequence</div>";return}arr.forEach(f=>{const d=document.createElement("div");d.className="atcitem";d.innerHTML="<strong>"+f.call+" · "+f.type+"</strong><small>"+(f.origin||"—")+" → "+(f.destination||"—")+"<br>"+f.status+" · RWY "+(f.runway||"09")+" · Stand "+standNumber(f)+"<br>"+(f.eta!=null?f.eta+" min ETA":"Ground movement")+" · "+(f.scheduled||"Live")+"</small>";d.onclick=()=>{selectFlight(f.id);$("atcOverlay").classList.add("hidden")};el.append(d)})};fill("atcArrivals",state.flights.filter(f=>["Inbound","Holding","Landing","TaxiingIn","Deboarding"].includes(f.status)));fill("atcDepartures",state.flights.filter(f=>["Cleaning","Refuelling","Catering","Boarding","Ready","Pushback","TaxiingOut","TakeoffRoll"].includes(f.status)))}
+function renderATC(){const fill=(id,arr)=>{const el=$(id);el.innerHTML="";if(!arr.length){el.innerHTML="<div class=atcitem>No flights in sequence</div>";return}arr.forEach(f=>{const d=document.createElement("div");d.className="atcitem";d.innerHTML="<strong>"+f.call+" · "+f.type+"</strong><small>"+(f.origin||"—")+" → "+(f.destination||"—")+"<br>"+f.status+" · RWY "+(f.kind==="arrival"?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway))+" · Stand "+standNumber(f)+"<br>"+(f.eta!=null?f.eta+" min ETA":"Ground movement")+"</small>";d.onclick=()=>{selectFlight(f.id);$("atcOverlay").classList.add("hidden")};el.append(d)})};fill("atcArrivals",state.flights.filter(f=>f.kind==="arrival"));fill("atcDepartures",state.flights.filter(f=>f.kind==="departure"))}
 function saveGame(){try{state.trafficLevel=$("trafficLevel").value;state.windDirection=wind.direction;state.windSpeed=wind.speed;localStorage.setItem("atcGameSaveV2",JSON.stringify(state));toast("Game saved on this device.");return true}catch(e){toast("Unable to save on this device.");return false}}
 function loadGame(){try{const raw=localStorage.getItem("atcGameSaveV2");if(!raw)return false;const data=JSON.parse(raw);if(!data||!Array.isArray(data.flights))return false;Object.assign(state,data);if(data.windDirection!=null)wind.direction=data.windDirection;if(data.windSpeed!=null)wind.speed=data.windSpeed;$("windDirection").value=String(wind.direction);$("windSpeed").value=wind.speed;$("windSpeedLabel").textContent=wind.speed+" kt";state.flights.forEach(f=>{f.landingRunway=f.landingRunway||f.runway||recommendedRunway();f.takeoffRunway=f.takeoffRunway||f.runway||recommendedRunway();f.speedFactor=f.speedFactor||1;f.holdAltitude=f.holdAltitude||7000;f.holdPhase=f.holdPhase||0});state.trafficLevel=state.trafficLevel||"normal";state.groundEfficiency=state.groundEfficiency||1;state.stands=state.stands||6;state.terminalLevel=state.terminalLevel||1;applyAirportLayout();state.started=true;state.paused=false;$("startOverlay").classList.add("hidden");update();log("Saved airport restored.");return true}catch(e){return false}}
 function update(){
  $("clock").textContent=time();$("money").textContent=money(state.money);$("financeFunds").textContent=money(state.money);$("traffic").textContent=state.flights.length;$("rating").textContent=state.score+"%";$("airportName").textContent=state.airport;
  $("queueCount").textContent=state.flights.length+" flights";drawHolding();$("windDisplay").textContent=String(wind.direction).padStart(3,"0")+"° / "+wind.speed+" kt";$("windAdvice").textContent="Suggested runway "+recommendedRunway();$("satisfaction").textContent=state.satisfaction+"%";$("satisfactionBar").style.width=state.satisfaction+"%";$("capacity").textContent=state.capacity+"%";$("capacityBar").style.width=state.capacity+"%";
  $("pauseBtn").textContent=state.paused?"▶ Resume":"Ⅱ Pause";$("speedBtn").textContent=state.speed+"×";
- renderFlights();renderPlanes();renderSelection();renderATC();
+ renderFlights();renderPlanes();renderSelection();renderATC();$("dockSummary").textContent=state.flights.length+" flights · "+state.airport;
 }
 const origins=["London","Paris","Amsterdam","Frankfurt","Copenhagen","Madrid","Oslo","Rome","Prague","Zurich","Barcelona","Dublin","Bristol","Manchester"];
 const destinations=["London","Paris","Amsterdam","Frankfurt","Copenhagen","Madrid","Oslo","Rome","Prague","Zurich","Barcelona","Dublin","Bristol","Manchester","New York","Dubai"];
@@ -168,13 +227,17 @@ function addFlight(kind,automatic=true){
 function spawnInterval(){return ({low:34,normal:19,high:12,veryhigh:7})[state.trafficLevel]||19;}
 const airlineInfo={AUR:{name:"Aurora Air",tag:"AURORA",color:"#d8b65a"},VNT:{name:"Vantage Airways",tag:"VANTAGE",color:"#f28b35"},NVA:{name:"Nova Air",tag:"NOVA",color:"#70b8e8"},ORB:{name:"Orbit Airlines",tag:"ORBIT",color:"#e6e9ec"},CLD:{name:"Cloudline",tag:"CLOUD",color:"#65a9e8"},STR:{name:"Starling Air",tag:"STARLING",color:"#b6c9d8"},LUM:{name:"Lumen Airways",tag:"LUMEN",color:"#df6f75"},ARC:{name:"Arcadia Air",tag:"ARCADIA",color:"#62c98a"},ZEP:{name:"Zephyr Airlines",tag:"ZEPHYR",color:"#d58ae8"},MTR:{name:"MetroJet",tag:"METRO",color:"#8cc7b7"}};function airlineFor(f){const code=String(f.call||"").match(/^[A-Z]+/)?.[0]||"";return airlineInfo[code]||{name:"Independent Flight",tag:"INDEPENDENT",color:"#8cc7b7"}}function airlineColor(f){return airlineFor(f).color}function renderFlights(){
  const list=$("flightList");list.innerHTML="";
- if(!state.flights.length){list.innerHTML='<div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div>';return}
- state.flights.forEach(f=>{const b=document.createElement("div");b.className="flight"+(state.selected===f.id?" active":"");b.innerHTML="<div><strong>"+f.call+" · "+f.type+"</strong><small>"+(f.origin||"")+" → "+(f.destination||"")+"<br>"+f.status+"</small></div><span class='pill airline-pill' style='--airline:"+airlineColor(f)+"'>"+airlineFor(f).tag+"</span>";b.onclick=()=>selectFlight(f.id);list.append(b)})
+ const arrivals=state.flights.filter(f=>f.kind==="arrival"),departures=state.flights.filter(f=>f.kind==="departure");
+ $("arrivalCount").textContent=arrivals.length;$("departureCount").textContent=departures.length;
+ $("arrivalListBtn").classList.toggle("active",flightListMode==="arrival");$("departureListBtn").classList.toggle("active",flightListMode==="departure");
+ const rows=flightListMode==="arrival"?arrivals:departures;
+ if(!rows.length){list.innerHTML='<div class="muted" style="padding:12px">No '+(flightListMode==="arrival"?"arriving":"departing")+' aircraft in the sequence.</div>';return}
+ rows.forEach(f=>{const b=document.createElement("div");b.className="flight"+(state.selected===f.id?" active":"");b.innerHTML="<div><strong>"+f.call+" · "+f.type+"</strong><small>"+(f.origin||"")+" → "+(f.destination||"")+"<br>"+f.status+" · RWY "+(f.kind==="arrival"?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway))+"</small></div><span class='pill airline-pill' style='--airline:"+airlineColor(f)+"'>"+airlineFor(f).tag+"</span>";b.onclick=()=>selectFlight(f.id);list.append(b)})
 }
 function renderPlanes(){
  const layer=$("planeLayer");layer.innerHTML="";
  state.flights.forEach(f=>{
- const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","aircraft"+(state.selected===f.id?" selected":""));g.setAttribute("transform","translate("+f.x+" "+f.y+")");g.onclick=()=>selectFlight(f.id);
+ const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","aircraft"+(state.selected===f.id?" selected":""));g.setAttribute("transform","translate("+f.x+" "+f.y+") rotate("+(f.heading||90)+")");g.onclick=()=>selectFlight(f.id);
  const c=airlineColor(f);
  const halo=document.createElementNS("http://www.w3.org/2000/svg","circle");halo.setAttribute("class","halo");halo.setAttribute("r","17");halo.setAttribute("fill","#0c1a25");halo.setAttribute("stroke",c);halo.setAttribute("stroke-width","2");g.append(halo);
  const plane=document.createElementNS("http://www.w3.org/2000/svg","path");plane.setAttribute("d","M0 -12 L3 -3 L13 1 L13 4 L3 3 L2 10 L5 12 L5 14 L0 13 L-5 14 L-5 12 L-2 10 L-3 3 L-13 4 L-13 1 L-3 -3 Z");plane.setAttribute("fill",c);g.append(plane);
@@ -186,47 +249,72 @@ function renderSelection(){
  if(!f){$("selectedState").textContent="No selection";el.innerHTML="<h3>Select a flight</h3><p>Choose an aircraft from the traffic sequence or tap it on the airport map. Flight instructions and turnaround progress will appear here.</p>";return}
  $("selectedState").textContent=f.status;
  const stages={Inbound:"Inbound · approach sequence",Landing:"Landing in progress",TaxiingIn:"Taxiing to allocated stand",Deboarding:"Passengers and baggage unloading",Cleaning:"Cabin cleaning and checks",Refuelling:"Fuel uplift in progress",Catering:"Catering and supplies loading",Boarding:"Passenger boarding",Ready:"Ready for pushback clearance",Pushback:"Pushback from stand",TaxiingOut:"Taxiing to departure runway",TakeoffRoll:"Take-off roll",Holding:"Holding pattern"};
- let html="<h3>"+f.call+" <span class='pill'>"+f.type+"</span></h3><p>"+f.kind.toUpperCase()+" · Stand "+standNumber(f)+"</p><div class='phase'>"+(stages[f.status]||f.status)+"</div>";if(f.status==="Holding")html+="<p>Holding altitude: "+(f.holdAltitude||7000).toLocaleString("en-GB")+" ft · Standard racetrack pattern</p>";
+ let html="<h3>"+f.call+" <span class='pill'>"+f.type+"</span></h3><p>"+f.kind.toUpperCase()+" · Stand "+standNumber(f)+"</p><div class='phase'>"+(stages[f.status]||f.status)+"</div>";if(f.status==="Holding")html+="<p>Holding altitude: "+(f.holdAltitude||7000).toLocaleString("en-GB")+" ft · Standard racetrack pattern</p>";if(f.status==="Approach")html+="<p>Established on final approach to runway "+(f.landingRunway||f.runway)+" · glide path active.</p>";
  if(["Deboarding","Cleaning","Refuelling","Catering","Boarding","Pushback","TaxiingOut","Landing"].includes(f.status)){const pct=Math.min(100,Math.round(f.phaseTime/(f.duration||1)*100));html+="<div class='bar'><i style='width:"+pct+"%'></i></div><p>Stage progress: "+pct+"% · "+Math.max(0,Math.ceil((f.duration-f.phaseTime)/(f.speedFactor||1)))+" min remaining</p>"}html+="<p>Route: "+(f.origin||"—")+" → "+(f.destination||"—")+"</p>";
  const options=runwayEnds().map(r=>"<option value='"+r+"' "+((f.kind==="arrival"?f.landingRunway:f.takeoffRunway)===r?"selected":"")+">Runway "+r+"</option>").join("");
  html+="<label style='display:block;font-size:11px;color:var(--muted)'>"+(f.kind==="arrival"?"Assigned landing runway":"Assigned take-off runway")+"</label><select data-runway style='width:100%;padding:8px;background:#203650;color:white;border:1px solid var(--line);border-radius:7px;margin:4px 0 10px'>"+options+"</select>";
  if(f.status==="Holding"||f.status==="Inbound")html+="<label style='display:block;font-size:11px;color:var(--muted);margin:5px 0'>Holding altitude (feet)</label><select data-hold-altitude style='width:100%;padding:8px;background:#203650;color:white;border:1px solid var(--line);border-radius:7px;margin:0 0 10px'>"+[3000,5000,7000,9000,11000,13000,15000,17000,19000].map(v=>"<option value='"+v+"' "+(v===(f.holdAltitude||7000)?"selected":"")+">"+v.toLocaleString("en-GB")+" ft</option>").join("")+"</select>";html+="<div class='actions'>";
- if(f.status==="Inbound"||f.status==="Holding")html+='<button class="good" data-act="land">Clear to land</button><button class="warn" data-act="hold">Hold aircraft</button>';html+='<button data-act="boost">Speed up this aircraft ×2</button>';
+ if(f.status==="Inbound"||f.status==="Holding")html+='<button class="good" data-act="land">Clear for approach / land</button><button class="warn" data-act="hold">Hold aircraft</button>';html+='<button data-act="boost">Speed up this aircraft ×2</button>';
  if(f.status==="Ready")html+='<button class="good" data-act="takeoff">Clear for pushback</button>';if(f.status==="HoldingPoint")html+='<button class="good" data-act="lineup">Clear to line up</button>';
  if(f.status==="Scheduled")html+='<button class="primary" data-act="ready">Start boarding</button>';
  html+='<button class="danger" data-act="remove">Remove flight</button></div>';
  el.innerHTML=html;bindFlightPanel(el,f);
 }
 function action(f,a){
- if(a==="land"){f.runway=f.landingRunway||recommendedRunway();f.status="Landing";f.phaseTime=0;f.duration=12;f.x=100;f.y=170;f.eta=null;log(f.call+" cleared to land on runway "+f.runway+"; approach commenced.")}
+ if(a==="land"){f.runway=f.landingRunway||recommendedRunway();f.status="Approach";f.phaseTime=0;f.approachProgress=0;f.x=340;f.y=165;f.eta=null;log(f.call+" cleared for approach to runway "+f.runway+".")}
  if(a==="hold"){f.status="Holding";f.wait=0;f.holdAltitude=f.holdAltitude||7000;f.holdPhase=f.holdPhase||0;const hp=holdPoint(f.holdPhase);f.x=hp.x;f.y=hp.y;log(f.call+" instructed to enter standard racetrack hold at "+f.holdAltitude.toLocaleString("en-GB")+" feet.")}
- if(a==="ready"){f.kind="departure";f.status="Boarding";f.phaseTime=0;f.duration=25;log(f.call+" boarding commenced.")}if(a==="boost"){f.speedFactor=f.speedFactor===2?1:2;toast(f.speedFactor===2?"Aircraft operations accelerated ×2":"Aircraft returned to normal speed")}
- if(a==="takeoff"){f.runway=f.takeoffRunway||recommendedRunway();f.status="Pushback";f.phaseTime=0;f.duration=8;log(f.call+" cleared for pushback; departure runway "+f.runway+".")}
+ if(a==="ready"){f.kind="departure";f.status="Boarding";f.phaseTime=0;f.duration=25;log(f.call+" boarding commenced.")}
+ if(a==="boost"){f.speedFactor=f.speedFactor===2?1:2;toast(f.speedFactor===2?"Aircraft operations accelerated ×2":"Aircraft returned to normal speed")}
+ if(a==="takeoff"){f.kind="departure";f.runway=f.takeoffRunway||recommendedRunway();f.status="Pushback";f.phaseTime=0;f.duration=5;f.pushbackFrom={x:f.x,y:f.y};f.pushbackTo={x:f.stand.x-18,y:f.stand.y};log(f.call+" cleared for pushback; departure runway "+f.runway+".")}
  if(a==="lineup"){finishStage(f,"RunwayEntry",4,"line-up clearance issued")}
  if(a==="remove"){state.flights=state.flights.filter(x=>x.id!==f.id);state.selected=null;log(f.call+" removed from sequence.")}
  update();
 }
 function finishStage(f,next,duration,message){f.status=next;f.phaseTime=0;f.duration=duration;log(f.call+" "+message+".")}
+function routeForStand(f,inbound){
+ const top=f.stand.y<200;
+ if(inbound)return top?[{x:540,y:259},{x:650,y:259},{x:650,y:135},{x:f.stand.x,y:135},{x:f.stand.x,y:f.stand.y}]:[{x:540,y:259},{x:650,y:259},{x:650,y:435},{x:f.stand.x,y:435},{x:f.stand.x,y:f.stand.y}];
+ return top?[{x:f.stand.x,y:135},{x:650,y:135},{x:650,y:259},{x:450,y:259}]:[{x:f.stand.x,y:435},{x:650,y:435},{x:650,y:259},{x:450,y:259}];
+}
+function moveRoute(f,step,speed=1.8){
+ if(!f.route||!f.route.length)return true;
+ const p=f.route[f.routeIndex||0];if(!p)return true;
+ const dx=p.x-f.x,dy=p.y-f.y,dist=Math.hypot(dx,dy),travel=speed*step;
+ if(dist<=travel+1){f.x=p.x;f.y=p.y;f.routeIndex=(f.routeIndex||0)+1;return f.routeIndex>=f.route.length}
+ f.heading=Math.atan2(dy,dx)*180/Math.PI+90;f.x+=dx/dist*travel;f.y+=dy/dist*travel;return false;
+}
 function tick(){
  if(state.paused||!state.started)return;
- state.time=(state.time+state.speed)%1440;
- const remove=[];
+ state.time=(state.time+state.speed)%1440;const remove=[];
  state.flights.forEach(f=>{
-  const step=state.speed*(f.speedFactor||1); f.phaseTime=(f.phaseTime||0)+step;
-  if(f.status==="Inbound"){f.x=Math.min(390,f.x+1.8*step)}
-  if(f.status==="Landing"){f.x=Math.min(450,f.x+2.8*step);f.y+=(259-f.y)*.08*step;if(f.phaseTime>=f.duration){f.x=450;f.y=259;finishStage(f,"TaxiingIn",28,"landed safely; runway vacated and taxi to stand begun")}}
-  else if(f.status==="TaxiingIn"){const target=f.stand;const dx=target.x-f.x,dy=target.y-f.y;const dist=Math.hypot(dx,dy);if(dist>0){f.x+=dx/dist*Math.min(dist,2.2*step);f.y+=dy/dist*Math.min(dist,2.2*step)}if(dist<3){f.x=target.x;f.y=target.y;finishStage(f,"Deboarding",18,"on stand; passenger deboarding started")}}
-  else if(f.status==="Deboarding"&&f.phaseTime>=f.duration){finishStage(f,"Cleaning",Math.max(5,12/state.groundEfficiency),"deboarding complete; cabin cleaning started")}
+  const step=state.speed*(f.speedFactor||1);f.phaseTime=(f.phaseTime||0)+step;
+  if(f.status==="Inbound"){f.x=Math.min(340,f.x+1.35*step);f.y=150+Math.sin((f.x-55)/285*Math.PI)*13;f.heading=90}
+  else if(f.status==="Approach"){
+   f.approachProgress=Math.min(1,(f.approachProgress||0)+.035*step);const t=f.approachProgress,u=1-t;
+   f.x=u*u*u*340+3*u*u*t*390+3*u*t*t*425+t*t*t*450;
+   f.y=u*u*u*150+3*u*u*t*165+3*u*t*t*225+t*t*t*259;f.heading=90+Math.min(18,t*18);
+   if(t>=1){f.x=450;f.y=259;finishStage(f,"Landing",8,"crossed the runway threshold; landing roll started")}
+  }else if(f.status==="Landing"){
+   f.x=Math.min(540,f.x+2.5*step);f.y=259;f.heading=90;
+   if(f.x>=540){f.route=routeForStand(f,true);f.routeIndex=0;finishStage(f,"TaxiingIn",0,"runway vacated; taxiing via the apron taxiway to stand "+standNumber(f))}
+  }else if(f.status==="TaxiingIn"){
+   if(moveRoute(f,step,1.8)){f.x=f.stand.x;f.y=f.stand.y;f.heading=90;finishStage(f,"Deboarding",18,"parked on stand; passenger and baggage unloading started")}
+  }else if(f.status==="Deboarding"&&f.phaseTime>=f.duration){finishStage(f,"Cleaning",Math.max(5,12/state.groundEfficiency),"deboarding complete; cabin cleaning started")}
   else if(f.status==="Cleaning"&&f.phaseTime>=f.duration){finishStage(f,"Refuelling",Math.max(6,16/state.groundEfficiency),"cleaning complete; refuelling started")}
   else if(f.status==="Refuelling"&&f.phaseTime>=f.duration){finishStage(f,"Catering",Math.max(4,9/state.groundEfficiency),"refuelling complete; catering started")}
-  else if(f.status==="Catering"&&f.phaseTime>=f.duration){finishStage(f,"Boarding",Math.max(8,22/state.groundEfficiency),"ground services complete; boarding started")}
+  else if(f.status==="Catering"&&f.phaseTime>=f.duration){f.kind="departure";finishStage(f,"Boarding",Math.max(8,22/state.groundEfficiency),"ground services complete; outbound boarding started")}
   else if(f.status==="Boarding"&&f.phaseTime>=f.duration){finishStage(f,"Ready",0,"boarding complete; awaiting pushback clearance")}
-  else if(f.status==="Pushback"&&f.phaseTime>=f.duration){finishStage(f,"TaxiingOut",22,"pushback complete; taxiing to runway")}
-  else if(f.status==="TaxiingOut"){const target={x:450,y:205},dx=target.x-f.x,dy=target.y-f.y,dist=Math.hypot(dx,dy);if(dist>2){f.x+=dx/dist*Math.min(dist,1.7*step);f.y+=dy/dist*Math.min(dist,1.7*step)}else{f.x=target.x;f.y=target.y;finishStage(f,"HoldingPoint",0,"reached runway holding point; awaiting take-off clearance")}}
-  else if(f.status==="HoldingPoint"&&f.phaseTime>=5){finishStage(f,"RunwayEntry",4,"line-up clearance issued; entering runway")}
-  else if(f.status==="RunwayEntry"&&f.phaseTime>=f.duration){f.x=450;f.y=259;finishStage(f,"TakeoffRoll",8,"lined up on runway "+(f.runway||recommendedRunway())+"; take-off roll commenced")}
-  else if(f.status==="TakeoffRoll"&&f.phaseTime>=f.duration){log(f.call+" departed; flight complete.");state.money+=2200;state.satisfaction=Math.min(100,state.satisfaction+1);remove.push(f.id)}
-  if(f.status==="Holding"){f.holdPhase=((f.holdPhase||0)+step/90)%1;const hp=holdPoint(f.holdPhase);f.x=hp.x;f.y=hp.y}
+  else if(f.status==="Pushback"){
+   const p=f.pushbackTo||{x:f.stand.x-18,y:f.stand.y},dx=p.x-f.x,dy=p.y-f.y,dist=Math.hypot(dx,dy),travel=1.1*step;
+   if(dist<=travel){f.x=p.x;f.y=p.y;f.route=routeForStand(f,false);f.routeIndex=0;finishStage(f,"TaxiingOut",0,"pushback complete; taxiing along apron taxiway to runway holding point")}else{f.heading=Math.atan2(dy,dx)*180/Math.PI+90;f.x+=dx/dist*travel;f.y+=dy/dist*travel}
+  }else if(f.status==="TaxiingOut"){
+   if(moveRoute(f,step,1.65)){f.route=null;f.x=420;f.y=259;f.heading=90;finishStage(f,"HoldingPoint",5,"reached runway holding point for runway "+(f.takeoffRunway||recommendedRunway()))}
+  }else if(f.status==="HoldingPoint"&&f.phaseTime>=f.duration){finishStage(f,"RunwayEntry",4,"line-up clearance issued; entering assigned runway")}
+  else if(f.status==="RunwayEntry"&&f.phaseTime>=f.duration){f.x=450;f.y=259;f.heading=90;finishStage(f,"TakeoffRoll",12,"lined up on runway "+(f.takeoffRunway||recommendedRunway())+"; take-off roll commenced")}
+  else if(f.status==="TakeoffRoll"){
+   f.x=Math.min(900,f.x+5.5*step);f.y=259;f.heading=90;
+   if(f.x>=880){log(f.call+" lifted off runway "+(f.takeoffRunway||recommendedRunway())+" and departed.");state.money+=2200;state.satisfaction=Math.min(100,state.satisfaction+1);remove.push(f.id)}
+  }else if(f.status==="Holding"){f.holdPhase=((f.holdPhase||0)+step/90)%1;const hp=holdPoint(f.holdPhase);f.x=hp.x;f.y=hp.y}
  });
  if(remove.length){state.flights=state.flights.filter(f=>!remove.includes(f.id));if(remove.includes(state.selected))state.selected=null}
  if(state.flights.length<Math.min(12,6+state.terminalLevel*2)&&state.time-state.lastSpawn>=({low:34,normal:19,high:12,veryhigh:7}[state.trafficLevel]||19)){state.lastSpawn=state.time;addFlight(Math.random()<.53?"arrival":"departure",true)}
@@ -239,10 +327,13 @@ $("busyMode").onclick=()=>{state.mode="busy";$("busyMode").style.borderColor="va
 $("pauseBtn").onclick=()=>{state.paused=!state.paused;update()};$("speedBtn").onclick=()=>{state.speed=state.speed===1?2:state.speed===2?4:1;update()};
 $("clearLog").onclick=()=>$("log").innerHTML="";
 $("financeBuild").onclick=()=>$("buildBtn").click();
-$("sideMenuToggle").onclick=()=>{const dock=document.querySelector(".side"),collapsed=dock.classList.toggle("menu-collapsed");$("sideMenuToggle").setAttribute("aria-expanded",String(!collapsed));$("sideMenuToggle").setAttribute("aria-label",collapsed?"Expand operations menu":"Collapse operations menu")};
-document.querySelectorAll("[data-side-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.sideTab));
+$("ph").onclick=()=>{const closed=$("dock").classList.toggle("panel-closed");$("ph").setAttribute("aria-expanded",String(!closed));$("ph").setAttribute("aria-label",closed?"Open ATC panel":"Minimise ATC panel");$("chev").textContent=closed?"⌃":"⌄"};
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;showTab(activeTab===b.dataset.t?null:b.dataset.t)});
+$("arrivalListBtn").onclick=()=>{flightListMode="arrival";renderFlights()};
+$("departureListBtn").onclick=()=>{flightListMode="departure";renderFlights()};
+$("dockBuildBtn").onclick=()=>$("buildBtn").click();
 $("zoomIn").onclick=()=>setMapZoom(mapZoom*1.25);$("zoomOut").onclick=()=>setMapZoom(mapZoom/1.25);$("zoomReset").onclick=resetMapView;
-$("airportMap").addEventListener("wheel",e=>{e.preventDefault();setMapZoom(mapZoom*(e.deltaY<0?1.12:.89))},{passive:false});enableMapPanning();
+$("mapViewport")?.addEventListener("wheel",e=>{e.preventDefault();setMapZoom(mapZoom*(e.deltaY<0?1.12:.89))},{passive:false});enableMapPanning();
 $("atcBtn").onclick=()=>{$("atcOverlay").classList.remove("hidden");renderATC()};$("closeAtc").onclick=()=>$("atcOverlay").classList.add("hidden");
 $("settingsBtn").onclick=()=>$ ("settingsOverlay").classList.remove("hidden");$("closeSettings").onclick=()=>$ ("settingsOverlay").classList.add("hidden");$("closeDrawer").onclick=()=>$ ("aircraftDrawer").classList.add("hidden");
 $("trafficLevel").value=state.trafficLevel;$("trafficLevel").onchange=e=>{state.trafficLevel=e.target.value;saveGame()};$("windDirection").value=String(wind.direction);$("windDirection").onchange=e=>{wind.direction=Number(e.target.value);log("Wind direction changed to "+wind.direction+" degrees; recommended runway "+recommendedRunway()+".");update()};$("windSpeed").value=wind.speed;$("windSpeedLabel").textContent=wind.speed+" kt";$("windSpeed").oninput=e=>{wind.speed=Number(e.target.value);$("windSpeedLabel").textContent=wind.speed+" kt";update()};$("saveBtn").onclick=saveGame;$ ("saveExitBtn").onclick=()=>$ ("settingsOverlay").classList.remove("hidden");$("exitBtn").onclick=()=>{if(saveGame()){state.paused=true;$ ("settingsOverlay").classList.add("hidden");$ ("startOverlay").classList.remove("hidden");$("startBtn").textContent="Resume saved airport"}};
