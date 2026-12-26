@@ -327,7 +327,7 @@ $("busyMode").onclick=()=>{state.mode="busy";$("busyMode").style.borderColor="va
 $("pauseBtn").onclick=()=>{state.paused=!state.paused;update()};$("speedBtn").onclick=()=>{state.speed=state.speed===1?2:state.speed===2?4:1;update()};
 $("clearLog").onclick=()=>$("log").innerHTML="";
 $("financeBuild").onclick=()=>$("buildBtn").click();
-$("ph").onclick=()=>{const closed=$("dock").classList.toggle("panel-closed");$("ph").setAttribute("aria-expanded",String(!closed));$("ph").setAttribute("aria-label",closed?"Open ATC panel":"Minimise ATC panel");$("chev").textContent=closed?"⌃":"⌄"};
+$("ph").onclick=()=>{const closed=$("dock").classList.toggle("panel-closed");if(!closed&&!activeTab)showTab("traffic");$("ph").setAttribute("aria-expanded",String(!closed));$("ph").setAttribute("aria-label",closed?"Open ATC panel":"Minimise ATC panel");$("chev").textContent=closed?"⌃":"⌄"};
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;showTab(activeTab===b.dataset.t?null:b.dataset.t)});
 $("arrivalListBtn").onclick=()=>{flightListMode="arrival";renderFlights()};
 $("departureListBtn").onclick=()=>{flightListMode="departure";renderFlights()};
