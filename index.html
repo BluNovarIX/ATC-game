@@ -82,7 +82,7 @@ const types=["A320","B738","E190","A319","AT76","B789"];
 const stands=[{x:665,y:92},{x:700,y:92},{x:735,y:92},{x:685,y:475},{x:720,y:475},{x:755,y:475}];
 const airportRunways={EGHI:["02/20"],EGGD:["09/27"],EGCC:["05L/23R","05R/23L"],EGPH:["06/24"],EIDW:["10L/28R","10R/28L"],EGAA:["07/25","17/35"],EGLL:["09L/27R","09R/27L"],EGKK:["08L/26R","08R/26L"],EGSS:["04/22"],EGGW:["07/25"],EGNX:["09/27"],EGNM:["14/32"],EGNT:["07/25"],EGPF:["05/23"],EGPD:["16/34"],EGFF:["12/30"],EGTE:["08/26"],EGHQ:["12/30"],EGJJ:["08/26"],LFPG:["08L/26R","08R/26L","09L/27R","09R/27L"],EHAM:["06/24","18C/36C","18L/36R","18R/36L"],EDDF:["07C/25C","07L/25R","07R/25L","18/36"],LEMD:["14L/32R","14R/32L","18L/36R","18R/36L"],LEBL:["06L/24R","06R/24L","02/20"]};
 const wind={direction:270,speed:8};
-const airportCode=()=>((state.airport.match(/\(([^)]+)\)/)||[])[1]||"EGHI");
+const airportCode=()=>{const a=state.airport.lastIndexOf("("),b=state.airport.lastIndexOf(")");return a>=0&&b>a?state.airport.slice(a+1,b):"EGHI"};
 const runwayList=()=>airportRunways[airportCode()]||["02/20"];const runwayEnds=()=>runwayList().flatMap(pair=>pair.split("/"));
 const runwayHeading=end=>Number(String(end).replace(/[LCR]/g,""))*10;
 function recommendedRunway(){let best="09",score=-999;for(const pair of runwayList()){for(const end of pair.split("/")){const delta=((wind.direction-runwayHeading(end)+540)%360)-180;const scoreNow=Math.cos(delta*Math.PI/180)*wind.speed;if(scoreNow>score){score=scoreNow;best=end}}}return best}
