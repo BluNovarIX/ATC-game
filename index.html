@@ -209,7 +209,7 @@ const airportCode=()=>{const a=state.airport.lastIndexOf("("),b=state.airport.la
 const runwayList=()=>airportRunways[airportCode()]||["02/20"];const runwayEnds=()=>runwayList().flatMap(pair=>pair.split("/"));
 const runwayHeading=end=>Number(String(end).replace(/[LCR]/g,""))*10;
 function recommendedRunway(){let best=runwayEnds()[0]||"09",score=-999;for(const end of runwayEnds()){const delta=((wind.direction-runwayGeometry(end).heading+540)%360)-180,scoreNow=Math.cos(delta*Math.PI/180)*wind.speed;if(scoreNow>score){score=scoreNow;best=end}}return best}
-const standNumber=f=>Math.max(1,stands.findIndex(s=>f.stand&&s.x===f.stand.x&&s.y===f.stand.y)+1);
+const standNumber=f=>f.stand?.ref||Math.max(1,stands.findIndex(s=>f.stand&&s.x===f.stand.x&&s.y===f.stand.y)+1);
 const money=n=>"£"+Math.round(n).toLocaleString("en-GB");
 const time=()=>String(Math.floor(state.time/60)%24).padStart(2,"0")+":"+String(state.time%60).padStart(2,"0");
 function log(msg){const el=$("log"),d=document.createElement("div");d.textContent=time()+" · "+msg;el.prepend(d);while(el.children.length>30)el.lastChild.remove()}
