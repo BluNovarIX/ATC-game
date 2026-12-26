@@ -127,7 +127,33 @@ body{min-height:0}
  .controls button{min-height:34px;font-size:10px}
 }
 @media(max-width:380px){.topactions #saveExitBtn{display:none}.maplegend span:last-child{display:none}}
-#radarMap{display:block;width:100%;height:auto;max-height:48vh;background:#07151a;border:1px solid #28564f;border-radius:8px}.radarInstructions{margin:9px 0;padding:10px;background:#101c27;border:1px solid #304655;border-radius:8px;max-height:34vh;overflow:auto}.radarInstructions h3{margin:0 0 5px;font-size:14px}.radarInstructions p{font-size:11px;color:#91a8b5}.radarInstructions .actions{gap:6px}.radarInstructions button{font-size:11px;padding:7px 9px}.radarWindow{position:relative;margin:10px 0}.radarWindow #radarReadout{position:absolute;right:8px;top:8px;padding:5px 7px;background:#071b1ce8;border:1px solid #28645b;border-radius:6px;color:#9de0c7;font-size:10px}.overlay#atcOverlay{z-index:8}.overlay#atcOverlay .modal{width:min(1100px,100%);max-height:96dvh;overflow:auto}#atcOverlay .atcgrid{padding:0}#tabs button span{display:inline-block;min-width:15px;padding:1px 4px;border-radius:8px;background:#0b151d;color:#8faeb8;font-size:9px}#tabs button.on span{background:#28616b;color:#e8ffff}</style>
+#radarMap{display:block;width:100%;height:auto;max-height:48vh;background:#07151a;border:1px solid #28564f;border-radius:8px}.radarInstructions{margin:9px 0;padding:10px;background:#101c27;border:1px solid #304655;border-radius:8px;max-height:34vh;overflow:auto}.radarInstructions h3{margin:0 0 5px;font-size:14px}.radarInstructions p{font-size:11px;color:#91a8b5}.radarInstructions .actions{gap:6px}.radarInstructions button{font-size:11px;padding:7px 9px}.radarWindow{position:relative;margin:10px 0}.radarWindow #radarReadout{position:absolute;right:8px;top:8px;padding:5px 7px;background:#071b1ce8;border:1px solid #28645b;border-radius:6px;color:#9de0c7;font-size:10px}.overlay#atcOverlay{z-index:8}.overlay#atcOverlay .modal{width:min(1100px,100%);max-height:96dvh;overflow:auto}#atcOverlay .atcgrid{padding:0}#tabs button span{display:inline-block;min-width:15px;padding:1px 4px;border-radius:8px;background:#0b151d;color:#8faeb8;font-size:9px}#tabs button.on span{background:#28616b;color:#e8ffff}/* Compact, opt-in menu layout. */
+#dock.side{width:34px!important}
+#dock #tabs{gap:3px!important}
+#dock #tabs button{width:32px!important;min-width:32px!important;height:33px!important;min-height:33px!important;padding:2px 0!important;border-radius:7px!important;font-size:14px!important;line-height:15px!important}
+#dock #tabs button small{font-size:7px!important;line-height:9px!important}
+#dock #tabs button span{font-size:9px!important;line-height:9px!important}
+#dock #pn{left:40px!important;width:min(226px,calc(100vw - 54px))!important;max-height:calc(100dvh - 78px)!important;padding:5px!important;border-radius:9px!important}
+#dock #pn .panelhead{padding:6px!important}
+#dock #pn .panelhead h2{font-size:11px!important}
+#dock #pn .selection{padding:6px!important}
+#dock #pn .selection p{font-size:10px!important;margin:3px 0 7px!important}
+#dock #pn .list{max-height:min(38dvh,300px)!important;padding:2px 0!important;gap:3px!important}
+#dock #pn .flight{min-height:32px!important;padding:4px 6px!important;font-size:11px!important}
+#dock #pn button,#dock #pn select{min-height:30px!important;padding:5px 7px!important;font-size:10px!important;border-radius:6px!important}
+@media(max-width:700px){
+ #dock.side{left:5px!important;top:52px!important;width:30px!important;max-height:calc(100dvh - 58px)!important}
+ #dock #tabs{gap:3px!important}
+ #dock #tabs button{width:29px!important;min-width:29px!important;height:30px!important;min-height:30px!important;font-size:13px!important}
+ #dock #tabs button small{font-size:6px!important;line-height:8px!important}
+ #dock #tabs button span{font-size:8px!important;line-height:8px!important}
+ #dock #pn{left:35px!important;width:min(205px,calc(100vw - 44px))!important;max-height:calc(100dvh - 60px)!important;padding:4px!important}
+ #dock #pn .panelhead{padding:5px!important}
+ #dock #pn .selection{padding:5px!important}
+ #dock #pn .list{max-height:34dvh!important}
+ #dock #pn .flight{min-height:29px!important;padding:3px 5px!important;font-size:10px!important}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -165,11 +191,11 @@ body{min-height:0}
   <div class="maplegend"><span><i class="dot" style="background:#52d5e8"></i>Arrival</span><span><i class="dot" style="background:#f4bd62"></i>On stand</span><span><i class="dot" style="background:#62d6a2"></i>Departure</span><span>Tap an aircraft to manage its movement</span><span>Zoom with + / − or reset</span></div>
   <div class="controls"><button id="buildBtn">＋ Airport investment</button><span class="pill">Flights generated automatically</span></div>
  </main>
- <aside id="dock" class="side">
+ <aside id="dock" class="side panel-closed">
   <button id="ph" aria-expanded="true" aria-label="Minimise ATC panel"><span class="dock-title">ATC OPERATIONS</span><span id="dockSummary">Airport traffic and management</span><span id="chev">⌄</span></button>
   <nav id="tabs" aria-label="Airport operations">
-   <button id="arrivalListBtn" data-t="traffic" class="on" title="Show arrivals">↘ <small>Arrivals</small><span id="arrivalCount">0</span></button><button id="departureListBtn" data-t="traffic" title="Show departures">↗ <small>Departures</small><span id="departureCount">0</span></button>
-   <button data-t="control" title="Ground control">⌖ <small>Ground</small></button><button data-t="approach" title="Approach control">◉ <small>Approach</small></button>
+   <button id="arrivalListBtn" data-t="traffic" title="Show arrivals">↘ <small>Arrivals</small><span id="arrivalCount">0</span></button><button id="departureListBtn" data-t="traffic" title="Show departures">↗ <small>Departures</small><span id="departureCount">0</span></button>
+   <button data-t="control" title="Ground control">⌖ <small>Ground</small></button><button data-t="approach" title="Approach control">◉ <small>Radar</small></button>
    <button data-t="airport" title="Airport management">▦ <small>Airport</small></button>
    <button data-t="finance" title="Finance">£ <small>Finance</small></button>
    <button data-t="log" title="Operations log">≡ <small>Log</small></button>
@@ -374,7 +400,7 @@ function buildAirportGeometry(){
  add("text",{x:16,y:530,fill:"#fff","font-size":10}).textContent=airportCode()+" · FALLBACK AIRPORT DIAGRAM";
 }
 function selectFlight(id){state.selected=id;showTab("control");$("aircraftDrawer").classList.add("hidden");update()}
-let activeTab="traffic",flightListMode="arrival",radarSelectionKey="";
+let activeTab="",flightListMode="arrival",radarSelectionKey="";
 function showTab(tab){const wasOpen=!$("dock").classList.contains("panel-closed");if(tab&&tab===activeTab&&wasOpen)tab=null;activeTab=tab;document.querySelectorAll("#pn [data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==tab));document.querySelectorAll("#tabs button[data-t]").forEach(b=>b.classList.toggle("on",!!tab&&(b.id==="arrivalListBtn"||b.id==="departureListBtn"?tab==="traffic"&&((b.id==="arrivalListBtn"&&flightListMode==="arrival")||(b.id==="departureListBtn"&&flightListMode==="departure")):b.dataset.t===tab)));$("dock").classList.toggle("panel-closed",!tab);$("ph").setAttribute("aria-expanded",String(!!tab));$("ph").setAttribute("aria-label",tab?"Minimise ATC panel":"Open ATC panel");$("chev").textContent=tab?"⌄":"⌃";if(tab==="finance")$("financeFunds").textContent=money(state.money);if(tab==="traffic")renderFlights()}
 function bindFlightPanel(el,f){el.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>action(f,b.dataset.act));const alt=el.querySelector("[data-hold-altitude]");if(alt)alt.onchange=()=>{f.holdAltitude=Math.max(1000,Math.min(20000,Math.round(Number(alt.value)/500)*500));alt.value=f.holdAltitude;log(f.call+" holding altitude set to "+f.holdAltitude.toLocaleString("en-GB")+" feet.");update()};const rs=el.querySelector("[data-runway]");if(rs)rs.onchange=()=>{if(f.kind==="arrival")f.landingRunway=rs.value;else f.takeoffRunway=rs.value;f.runway=rs.value;log(f.call+" assigned runway "+rs.value);update()}}
 function renderDrawer(){const f=state.flights.find(x=>x.id===state.selected);if(!f){$("aircraftDrawer").classList.add("hidden");return}$("drawerTitle").textContent=f.call+" · "+f.type;$("drawerBody").innerHTML=$("selection").innerHTML;$("aircraftDrawer").classList.remove("hidden");bindFlightPanel($("drawerBody"),f)}
@@ -497,7 +523,7 @@ $("pauseBtn").onclick=()=>{state.paused=!state.paused;update()};$("speedBtn").on
 $("clearLog").onclick=()=>$("log").innerHTML="";
 $("financeBuild").onclick=()=>$("buildBtn").click();
 $("ph").onclick=()=>{const closed=$("dock").classList.toggle("panel-closed");if(!closed&&!activeTab)showTab("traffic");$("ph").setAttribute("aria-expanded",String(!closed));$("ph").setAttribute("aria-label",closed?"Open ATC panel":"Minimise ATC panel");$("chev").textContent=closed?"⌃":"⌄"};
-$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(b.id==="arrivalListBtn"||b.id==="departureListBtn"){const next=b.id==="arrivalListBtn"?"arrival":"departure";if(activeTab==="traffic"&&flightListMode===next&&!$("dock").classList.contains("panel-closed")){showTab(null);return}flightListMode=next;activeTab="";showTab("traffic");renderFlights();return}showTab(b.dataset.t)});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(b.dataset.t==="approach"){$("atcOverlay").classList.remove("hidden");renderATC();renderRadar();return}if(b.id==="arrivalListBtn"||b.id==="departureListBtn"){const next=b.id==="arrivalListBtn"?"arrival":"departure";if(activeTab==="traffic"&&flightListMode===next&&!$("dock").classList.contains("panel-closed")){showTab(null);return}flightListMode=next;showTab("traffic");renderFlights();return}showTab(b.dataset.t)});
 
 $("dockBuildBtn").onclick=()=>$("buildBtn").click();$("openRadarFromDock").onclick=()=>{$("atcOverlay").classList.remove("hidden");renderATC();renderRadar()};
 $("zoomIn").onclick=()=>setMapZoom(mapZoom*1.25);$("zoomOut").onclick=()=>setMapZoom(mapZoom/1.25);$("zoomReset").onclick=resetMapView;
