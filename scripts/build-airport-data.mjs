@@ -18,8 +18,8 @@ for(const endpoint of endpoints){
   }catch(error){lastError=error;console.warn(String(error));}
 }
 if(!payload)throw new Error("Unable to retrieve OpenStreetMap airport features: "+String(lastError));
-const result={source:"© OpenStreetMap contributors",license:"Open Database License (ODbL)",generatedAt:new Date().toISOString(),airports:{}};
-for(const [code,name,lat,lon] of airports)result.airports[code]={name,center:[lat,lon],features:[]};
+const result={source:"© OpenStreetMap contributors; OurAirports",license:"Open Database License (ODbL) for OSM geometry; public domain for OurAirports runway data",generatedAt:new Date().toISOString(),airports:{}};
+for(const [code,name,lat,lon] of airports)result.airports[code]={name,center:[lat,lon],features:[],runways:[]};
 const seen=new Set();
 const distance=(a,b,c,d)=>{const x=(d-b)*Math.cos((a+c)*Math.PI/360),y=c-a;return Math.hypot(x,y)*111.32};
 for(const el of payload.elements||[]){
@@ -34,6 +34,13 @@ for(const el of payload.elements||[]){
   for(const [code,name,alat,alon] of airports){const d=distance(alat,alon,mid[1],mid[0]);if(d<bestDistance){bestDistance=d;best=code;}}
   if(bestDistance<=5.5)result.airports[best].features.push({type:el.type,tags:el.tags,geometry:coords});
 }
+try{
+ const response=await fetch("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv",{signal:AbortSignal.timeout(45000)});
+ if(!response.ok)throw new Error("OurAirports runway CSV HTTP "+response.status);
+ const csv=await response.text(),rows=csv.split(/\\r?\\n/),parse=line=>{const out=[];let field="",quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(quoted&&line[i+1]==='"'){field+='"';i++}else quoted=!quoted}else if(ch===","&&!quoted){out.push(field);field=""}else field+=ch}out.push(field);return out};
+ const headers=parse(rows.shift());for(const line of rows){if(!line)continue;const cols=parse(line),r=Object.fromEntries(headers.map((h,i)=>[h,cols[i]??""])),airport=result.airports[r.airport_ident];if(!airport||r.closed==="1"||!r.le_ident||!r.he_ident)continue;airport.runways.push({le_ident:r.le_ident,he_ident:r.he_ident,le_latitude_deg:Number(r.le_latitude_deg)||null,le_longitude_deg:Number(r.le_longitude_deg)||null,he_latitude_deg:Number(r.he_latitude_deg)||null,he_longitude_deg:Number(r.he_longitude_deg)||null,le_heading_degT:Number(r.le_heading_degT)||null,he_heading_degT:Number(r.he_heading_degT)||null,length_ft:Number(r.length_ft)||null,width_ft:Number(r.width_ft)||null})}
+ console.log("OurAirports runway records:",JSON.stringify(Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,v.runways.length]))));
+}catch(error){console.warn("OurAirports runway supplement unavailable:",String(error))}
 const counts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,v.features.length]));const tagCounts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,Object.fromEntries([...new Set(v.features.map(f=>f.tags.aeroway))].map(tag=>[tag,v.features.filter(f=>f.tags.aeroway===tag).length]))]));
 const populated=Object.values(counts).filter(n=>n>=3).length;
 console.log("OSM feature counts:",JSON.stringify(counts));console.log("OSM aeroway tag breakdown:",JSON.stringify(tagCounts));
