@@ -208,7 +208,7 @@ function drawHolding(){const f=state.flights.find(x=>x.status==="Holding");$("ho
 const airportCode=()=>{const a=state.airport.lastIndexOf("("),b=state.airport.lastIndexOf(")");return a>=0&&b>a?state.airport.slice(a+1,b):"EGHI"};
 const runwayList=()=>airportRunways[airportCode()]||["02/20"];const runwayEnds=()=>runwayList().flatMap(pair=>pair.split("/"));
 const runwayHeading=end=>Number(String(end).replace(/[LCR]/g,""))*10;
-function recommendedRunway(){let best="09",score=-999;for(const pair of runwayList()){for(const end of pair.split("/")){const delta=((wind.direction-runwayHeading(end)+540)%360)-180;const scoreNow=Math.cos(delta*Math.PI/180)*wind.speed;if(scoreNow>score){score=scoreNow;best=end}}}return best}
+function recommendedRunway(){let best=runwayEnds()[0]||"09",score=-999;for(const end of runwayEnds()){const delta=((wind.direction-runwayGeometry(end).heading+540)%360)-180,scoreNow=Math.cos(delta*Math.PI/180)*wind.speed;if(scoreNow>score){score=scoreNow;best=end}}return best}
 const standNumber=f=>Math.max(1,stands.findIndex(s=>f.stand&&s.x===f.stand.x&&s.y===f.stand.y)+1);
 const money=n=>"£"+Math.round(n).toLocaleString("en-GB");
 const time=()=>String(Math.floor(state.time/60)%24).padStart(2,"0")+":"+String(state.time%60).padStart(2,"0");
@@ -217,11 +217,13 @@ function toast(msg){const t=$("toast");t.textContent=msg;t.classList.remove("hid
 function airportProfile(){return airportProfiles[airportCode()]||airportProfiles.EGHI}
 function runwayGeometry(end){
  const pairs=runwayList(),p=airportProfile(),i=Math.max(0,pairs.findIndex(x=>x.split("/").includes(end))),heading=runwayHeading(end),rad=heading*Math.PI/180,v={x:Math.sin(rad),y:-Math.cos(rad)};
+ const record=osmAirportData?.airports?.[airportCode()]?.runways?.find(r=>r.le_ident===end||r.he_ident===end);
+ if(osmProjection&&record){const isLE=record.le_ident===end,lat1=isLE?record.le_latitude_deg:record.he_latitude_deg,lon1=isLE?record.le_longitude_deg:record.he_longitude_deg,lat2=isLE?record.he_latitude_deg:record.le_latitude_deg,lon2=isLE?record.he_longitude_deg:record.le_longitude_deg;if([lat1,lon1,lat2,lon2].every(Number.isFinite)){const threshold=osmProjection.toXY([lon1,lat1]),far=osmProjection.toXY([lon2,lat2]),dx=far.x-threshold.x,dy=far.y-threshold.y,len=Math.hypot(dx,dy),unit={x:dx/len,y:dy/len},trueHeading=(Math.atan2(unit.x,-unit.y)*180/Math.PI+360)%360;return{x:(threshold.x+far.x)/2,y:(threshold.y+far.y)/2,heading:trueHeading,v:unit,threshold,far}}}
  if(osmProjection){const f=osmCurrentFeatures.find(x=>x.tags?.aeroway==="runway"&&String(x.tags?.ref||"").split(/[\\s,;]+/).some(part=>part.split("/").includes(end)));if(f?.geometry?.length){const q=f.geometry.map(pt=>osmProjection.toXY(pt)),centre=q.reduce((a,b)=>({x:a.x+b.x/q.length,y:a.y+b.y/q.length}),{x:0,y:0}),projections=q.map(pt=>(pt.x-centre.x)*v.x+(pt.y-centre.y)*v.y),half=(Math.max(...projections)-Math.min(...projections))/2;return{x:centre.x,y:centre.y,heading,v,threshold:{x:centre.x-v.x*half,y:centre.y-v.y*half},far:{x:centre.x+v.x*half,y:centre.y+v.y*half}}}}
  const centre=p.centres[i]||[450,260];return{x:centre[0],y:centre[1],heading,v,threshold:{x:centre[0]-v.x*280,y:centre[1]-v.y*280},far:{x:centre[0]+v.x*280,y:centre[1]+v.y*280}}
 }
 function applyAirportLayout(){
- const p=airportProfile(),entry=osmAirportData?.airports?.[airportCode()];osmCurrentFeatures=entry?.features||[];osmProjection=null;osmParkingStands=[];
+ const p=airportProfile(),entry=osmAirportData?.airports?.[airportCode()];if(entry?.runways?.length){const real=entry.runways.filter(r=>r.le_ident&&r.he_ident);if(real.length)airportRunways[airportCode()]=real.map(r=>r.le_ident+"/"+r.he_ident)}osmCurrentFeatures=entry?.features||[];osmProjection=null;osmParkingStands=[];
  if(osmCurrentFeatures.length&&buildOSMAirportGeometry(osmCurrentFeatures)){if(osmParkingStands.length)stands=osmParkingStands;else stands=p.stands.map(([x,y])=>({x,y}))}
  else{stands=p.stands.map(([x,y])=>({x,y}));buildAirportGeometry()}
  $("runwayText").textContent=runwayList().join(" · ")+" · RUNWAYS";
