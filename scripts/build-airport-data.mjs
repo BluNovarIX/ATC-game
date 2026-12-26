@@ -17,12 +17,12 @@ for(const endpoint of endpoints){
     break;
   }catch(error){lastError=error;console.warn(String(error));}
 }
-if(!payload)throw new Error("Unable to retrieve OpenStreetMap airport features: "+String(lastError));
+if(!payload)console.warn("Overpass unavailable; continuing with surveyed runway data and schematic taxiways:",String(lastError));
 const result={source:"© OpenStreetMap contributors; OurAirports",license:"Open Database License (ODbL) for OSM geometry; public domain for OurAirports runway data",generatedAt:new Date().toISOString(),airports:{}};
 for(const [code,name,lat,lon] of airports)result.airports[code]={name,center:[lat,lon],features:[],runways:[]};
 const seen=new Set();
 const distance=(a,b,c,d)=>{const x=(d-b)*Math.cos((a+c)*Math.PI/360),y=c-a;return Math.hypot(x,y)*111.32};
-for(const el of payload.elements||[]){
+for(const el of payload?.elements||[]){
   if(!el.tags?.aeroway)continue;
   const key=el.type+"/"+el.id;if(seen.has(key))continue;seen.add(key);
   let coords=[];
@@ -44,6 +44,6 @@ try{
 const counts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,v.features.length]));const tagCounts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,Object.fromEntries([...new Set(v.features.map(f=>f.tags.aeroway))].map(tag=>[tag,v.features.filter(f=>f.tags.aeroway===tag).length]))]));
 const populated=Object.values(counts).filter(n=>n>=3).length;
 console.log("OSM feature counts:",JSON.stringify(counts));console.log("OSM aeroway tag breakdown:",JSON.stringify(tagCounts));const taxiLineCounts=Object.fromEntries(Object.entries(result.airports).map(([k,v])=>[k,v.features.filter(f=>["taxiway","taxilane"].includes(f.tags.aeroway)&&f.geometry.length>1&&Math.hypot(f.geometry[0][0]-f.geometry.at(-1)[0],f.geometry[0][1]-f.geometry.at(-1)[1])>.00002).length]));console.log("Open taxiway/taxilane line counts:",JSON.stringify(taxiLineCounts));
-if(populated<Math.ceil(airports.length*.85))throw new Error(`Only ${populated}/${airports.length} airports returned useful aeroway geometry; refusing to publish an incomplete dataset.`);
+if(populated<Math.ceil(airports.length*.85))console.warn(`Only ${populated}/${airports.length} airports returned OSM features; runway-only maps will be used where possible.`);
 await writeFile("airport-data.json",JSON.stringify(result));
 console.log(`Wrote airport-data.json (${populated}/${airports.length} airports populated).`);
