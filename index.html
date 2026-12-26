@@ -344,6 +344,7 @@ function findOSMTaxiRoute(start,end){
 function routeForStand(f,inbound){
  const p=airportProfile(),join={x:p.join[0],y:p.join[1]},r=runwayGeometry(inbound?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway)),hold={x:r.threshold.x-r.v.x*24,y:r.threshold.y-r.v.y*24},start={x:f.x,y:f.y},end=inbound?{x:f.stand.x,y:f.stand.y}:hold;
  const realRoute=osmProjection?findOSMTaxiRoute(start,end):null;if(realRoute&&realRoute.length>1)return realRoute;
+ if(osmProjection)return [start,end];
  return inbound?[join,{x:f.stand.x,y:f.stand.y}]:[join,hold];
 }
 function moveRoute(f,step,speed=1.8){
