@@ -84,7 +84,7 @@
     <defs><pattern id="grass" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#78927c"/><path d="M0 8L44 2M0 34L44 40" stroke="#819b84" stroke-width="1" opacity=".5"/></pattern></defs>
     <rect width="900" height="570" fill="url(#grass)"/>
     <path d="M0 90H900M0 485H900" stroke="#a6b49a" stroke-width="2" opacity=".5"/>
-    <rect id="runwayOuter" x="85" y="220" width="730" height="78" rx="3" fill="#444c52"/><rect id="runwayInner" x="96" y="228" width="708" height="62" fill="#303941"/>
+    <g id="fallbackAirportGeometry"><rect id="runwayOuter" x="85" y="220" width="730" height="78" rx="3" fill="#444c52"/><rect id="runwayInner" x="96" y="228" width="708" height="62" fill="#303941"/>
     <path id="runwayCentre" d="M110 259H790" stroke="#e7e1c8" stroke-width="2" stroke-dasharray="24 15"/>
     <text id="runwayText" x="450" y="251" fill="#e8edf0" font-size="12" text-anchor="middle">09 / 27 · RUNWAY 1</text>
     <path d="M450 220V175Q450 145 480 145H640V120" fill="none" stroke="#555e62" stroke-width="20"/><path d="M450 298V355Q450 380 480 380H660V420" fill="none" stroke="#555e62" stroke-width="20"/>
@@ -96,8 +96,8 @@
     <g fill="#345265"><rect x="315" y="48" width="140" height="18" rx="3"/><rect x="315" y="75" width="60" height="30" rx="3"/><rect x="383" y="75" width="72" height="30" rx="3"/><rect x="315" y="463" width="160" height="17" rx="3"/><rect x="315" y="489" width="70" height="24" rx="3"/><rect x="394" y="489" width="81" height="24" rx="3"/></g>
     <g fill="#f1f3ec" font-size="13" font-weight="700"><text x="385" y="28" text-anchor="middle">TERMINAL</text><text x="395" y="444" text-anchor="middle">HANGAR / MAINTENANCE</text><text x="720" y="61" text-anchor="middle">STANDS A</text><text x="735" y="444" text-anchor="middle">STANDS B</text></g>
     <g id="standLabels" fill="#f4f1df" font-size="10"><text x="665" y="132">A1</text><text x="700" y="132">A2</text><text x="735" y="132">A3</text><text x="690" y="440">B1</text><text x="725" y="440">B2</text><text x="760" y="440">B3</text></g>
-    <g id="airportGeometry"></g><path id="holdingPattern" d="M250 125H360A35 35 0 0 1 360 195H250A35 35 0 0 1 250 125" fill="none" stroke="#d8e6ee" stroke-width="2" stroke-dasharray="7 5" opacity="0"/><text id="holdingLabel" x="305" y="112" text-anchor="middle" fill="#e9f3f6" font-size="11" opacity="0">HOLDING PATTERN · 7,000 FT</text><g id="planeLayer"></g>
-    <g fill="#fff" opacity=".9" font-size="11"><text x="18" y="25">N ↑</text><text x="18" y="550">SCHEMATIC AIRPORT PLAN · NOT TO SCALE</text></g>
+    </g><g id="airportGeometry"></g><path id="holdingPattern" d="M250 125H360A35 35 0 0 1 360 195H250A35 35 0 0 1 250 125" fill="none" stroke="#d8e6ee" stroke-width="2" stroke-dasharray="7 5" opacity="0"/><text id="holdingLabel" x="305" y="112" text-anchor="middle" fill="#e9f3f6" font-size="11" opacity="0">HOLDING PATTERN · 7,000 FT</text><g id="planeLayer"></g>
+    <g fill="#fff" opacity=".9" font-size="11"><text x="18" y="25">N ↑</text><text id="mapSourceLabel" x="18" y="550">SCHEMATIC AIRPORT PLAN · NOT TO SCALE</text></g>
    </svg></div></div>
   <div class="maplegend"><span><i class="dot" style="background:#52d5e8"></i>Arrival</span><span><i class="dot" style="background:#f4bd62"></i>On stand</span><span><i class="dot" style="background:#62d6a2"></i>Departure</span><span>Tap an aircraft to manage its movement</span><span>Zoom with + / − or reset</span></div>
   <div class="controls"><button id="buildBtn">＋ Airport investment</button><span class="pill">Flights generated automatically</span></div>
@@ -224,8 +224,8 @@ function runwayGeometry(end){
 }
 function applyAirportLayout(){
  const p=airportProfile(),entry=osmAirportData?.airports?.[airportCode()];if(entry?.runways?.length){const real=entry.runways.filter(r=>r.le_ident&&r.he_ident);if(real.length)airportRunways[airportCode()]=real.map(r=>r.le_ident+"/"+r.he_ident)}osmCurrentFeatures=entry?.features||[];osmProjection=null;osmParkingStands=[];
- if(osmCurrentFeatures.length&&buildOSMAirportGeometry(osmCurrentFeatures)){if(osmParkingStands.length)stands=osmParkingStands;else stands=p.stands.map(([x,y])=>({x,y}))}
- else{stands=p.stands.map(([x,y])=>({x,y}));buildAirportGeometry()}
+ if(osmCurrentFeatures.length&&buildOSMAirportGeometry(osmCurrentFeatures)){ $("fallbackAirportGeometry").style.display="none";$("mapSourceLabel").textContent="OPENSTREETMAP AIRFIELD DATA";if(osmParkingStands.length)stands=osmParkingStands;else stands=p.stands.map(([x,y])=>({x,y}))}
+ else{$("fallbackAirportGeometry").style.display="";$("mapSourceLabel").textContent="SCHEMATIC AIRPORT PLAN · NOT TO SCALE";stands=p.stands.map(([x,y])=>({x,y}));buildAirportGeometry()}
  $("runwayText").textContent=runwayList().join(" · ")+" · RUNWAYS";
  $("airportMap").setAttribute("aria-label",state.airport+" airport operations diagram sourced from OpenStreetMap where available");
 }
