@@ -29,39 +29,39 @@
 
 /* Rebuilt floating ATC dock: follows the compact Emergency Dispatcher panel pattern. */
 .layout{display:block;padding-bottom:8px}
-.side#dock{position:fixed;left:7px;right:7px;top:auto;bottom:calc(7px + env(safe-area-inset-bottom,0px));width:auto;height:min(43dvh,390px);max-height:calc(100dvh - 58px);display:flex;flex-direction:column;gap:0;z-index:20;background:#101a23;border:1px solid #38515d;border-radius:14px;box-shadow:0 5px 24px #0009;overflow:hidden;transition:height .18s ease}
-#ph{flex:0 0 auto;width:100%;min-height:44px;display:flex;align-items:center;gap:10px;text-align:left;padding:7px 12px;border:0;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0;background:#14232d;font-size:12px}
+.side#dock{position:fixed;left:8px;right:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(390px,calc(100vw - 16px));height:min(29dvh,235px);max-height:42dvh;display:flex;flex-direction:column;gap:0;z-index:20;background:#101a23;border:1px solid #38515d;border-radius:11px;box-shadow:0 4px 18px #0008;overflow:hidden;transition:height .16s ease}
+#ph{flex:0 0 auto;width:100%;min-height:36px;display:flex;align-items:center;gap:10px;text-align:left;padding:7px 12px;border:0;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0;background:#14232d;font-size:12px}
 #ph .dock-title{font-weight:900;letter-spacing:.07em;color:#e5f9fb}
 #dockSummary{flex:1;color:var(--muted);font-size:10px}
 #chev{font-size:17px;color:var(--cyan)}
 #tabs{display:flex;flex:0 0 auto;gap:5px;padding:4px 7px 7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid var(--line)}
 #tabs::-webkit-scrollbar{display:none}
-#tabs button{flex:0 0 auto;min-width:66px;min-height:38px;padding:5px 8px;font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column;background:#172630;border:1px solid transparent;border-radius:7px}
+#tabs button{flex:0 0 auto;min-width:54px;min-height:34px;padding:3px 6px;font-size:14px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px;flex-direction:column;background:#172630;border:1px solid transparent;border-radius:7px}
 #tabs button small{font-size:9px;color:var(--muted)}
 #tabs button.on{background:#1b3b43;border-color:#3d9aa4;color:#efffff}
 #tabs button.on small{color:#e9ffff}
-#pn{flex:1;min-height:0;overflow:auto;padding:7px 9px calc(10px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#pn{flex:1;min-height:0;overflow:auto;padding:4px 7px 6px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pn>[data-panel]{display:block;border:0;border-radius:0;background:transparent;overflow:visible}
 #pn>[data-panel].hidden{display:none!important}
 #pn .panelhead{position:sticky;top:-7px;z-index:2;background:#101a23;padding:6px 4px}
-#pn .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:none;padding:6px 0}
-#pn .flight{min-height:54px;padding:8px;border-radius:7px}
+#pn .list{display:grid;grid-template-columns:1fr;gap:4px;max-height:116px;overflow:auto;padding:3px 0}
+#pn .flight{min-height:38px;padding:5px 7px;border-radius:6px}
 #pn .selection{padding:7px 4px}
 #pn .log{max-height:100%;padding:4px}
 .traffic-switch{display:flex;gap:6px;padding:6px 0}
 .traffic-switch button{flex:1;min-height:36px;border-radius:6px;background:#172630;font-size:11px;font-weight:800;letter-spacing:.04em}
 .traffic-switch button.active{background:#1b3b43;border-color:#3d9aa4;color:#eaffff}
 .traffic-switch span{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:10px;background:#0c151d;color:var(--cyan)}
-.side#dock.panel-closed{height:46px;max-height:46px;border-radius:24px}
-#dock.panel-closed #ph{min-height:46px;border-radius:24px;border:0}
+.side#dock.panel-closed{height:40px;max-height:40px;width:min(270px,calc(100vw - 16px));border-radius:22px}
+#dock.panel-closed #ph{min-height:40px;border-radius:24px;border:0}
 #dock.panel-closed #tabs,#dock.panel-closed #pn{display:none}
 .mapViewport{touch-action:none!important;overscroll-behavior:contain}
 .airport{touch-action:none!important;user-select:none;-webkit-user-select:none;cursor:grab}
 .mapViewport.is-panning .airport{cursor:grabbing}
 @media(max-width:700px){
- .side#dock{left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));height:min(42dvh,360px);max-height:calc(100dvh - 54px)}
- #pn .list{grid-template-columns:1fr}
- #tabs button{min-width:58px;min-height:38px}
+ .side#dock{left:7px;right:auto;bottom:calc(7px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 14px));height:min(30dvh,230px);max-height:40dvh}
+ #pn .list{grid-template-columns:1fr;max-height:105px}
+ #tabs button{min-width:50px;min-height:38px}
  #dock.panel-closed{height:46px;max-height:46px}
 }
 
@@ -177,7 +177,7 @@ body{min-height:0}
   <div id="pn">
    <section class="panel" data-panel="traffic">
     <div class="panelhead"><h2>Flight traffic</h2><span class="pill" id="queueCount">0 flights</span></div>
-    <div class="traffic-switch"><button id="arrivalListBtn" class="active">ARRIVALS <span id="arrivalCount">0</span></button><button id="departureListBtn">DEPARTURES <span id="departureCount">0</span></button></div>
+    
     <div class="list" id="flightList"><div class="muted" style="padding:12px">Waiting for aircraft...</div></div>
    </section>
    <section class="panel hidden" data-panel="control"><div class="panelhead"><h2>Ground control</h2><span class="pill" id="selectedState">No selection</span></div><div class="selection" id="selection"><h3>Select a flight</h3><p>Choose an aircraft from the arrivals or departures list, or tap it on the airport map.</p></div></section><section class="panel hidden" data-panel="approach"><div class="panelhead"><h2>Approach control</h2><span class="pill">RADAR</span></div><div class="selection"><p>Manage aircraft in the control zone, allocate waypoints and issue holding, descent and approach instructions.</p><button id="openRadarFromDock" class="primary">Open radar screen</button></div></section>
@@ -375,7 +375,7 @@ function buildAirportGeometry(){
 }
 function selectFlight(id){state.selected=id;showTab("control");$("aircraftDrawer").classList.add("hidden");update()}
 let activeTab="traffic",flightListMode="arrival",radarSelectionKey="";
-function showTab(tab){activeTab=tab;document.querySelectorAll("#pn [data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==tab));document.querySelectorAll("#tabs button[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));$("dock").classList.toggle("panel-closed",!tab);$("ph").setAttribute("aria-expanded",String(!!tab));$("chev").textContent=tab?"⌄":"⌃";if(tab==="finance")$("financeFunds").textContent=money(state.money);if(tab==="traffic")renderFlights()}
+function showTab(tab){const wasOpen=!$("dock").classList.contains("panel-closed");if(tab&&tab===activeTab&&wasOpen)tab=null;activeTab=tab;document.querySelectorAll("#pn [data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==tab));document.querySelectorAll("#tabs button[data-t]").forEach(b=>b.classList.toggle("on",!!tab&&(b.id==="arrivalListBtn"||b.id==="departureListBtn"?tab==="traffic"&&((b.id==="arrivalListBtn"&&flightListMode==="arrival")||(b.id==="departureListBtn"&&flightListMode==="departure")):b.dataset.t===tab)));$("dock").classList.toggle("panel-closed",!tab);$("ph").setAttribute("aria-expanded",String(!!tab));$("ph").setAttribute("aria-label",tab?"Minimise ATC panel":"Open ATC panel");$("chev").textContent=tab?"⌄":"⌃";if(tab==="finance")$("financeFunds").textContent=money(state.money);if(tab==="traffic")renderFlights()}
 function bindFlightPanel(el,f){el.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>action(f,b.dataset.act));const alt=el.querySelector("[data-hold-altitude]");if(alt)alt.onchange=()=>{f.holdAltitude=Math.max(1000,Math.min(20000,Math.round(Number(alt.value)/500)*500));alt.value=f.holdAltitude;log(f.call+" holding altitude set to "+f.holdAltitude.toLocaleString("en-GB")+" feet.");update()};const rs=el.querySelector("[data-runway]");if(rs)rs.onchange=()=>{if(f.kind==="arrival")f.landingRunway=rs.value;else f.takeoffRunway=rs.value;f.runway=rs.value;log(f.call+" assigned runway "+rs.value);update()}}
 function renderDrawer(){const f=state.flights.find(x=>x.id===state.selected);if(!f){$("aircraftDrawer").classList.add("hidden");return}$("drawerTitle").textContent=f.call+" · "+f.type;$("drawerBody").innerHTML=$("selection").innerHTML;$("aircraftDrawer").classList.remove("hidden");bindFlightPanel($("drawerBody"),f)}
 function renderATC(){const fill=(id,arr)=>{const el=$(id);el.innerHTML="";if(!arr.length){el.innerHTML="<div class=atcitem>No flights in sequence</div>";return}arr.forEach(f=>{const d=document.createElement("div");d.className="atcitem";d.innerHTML="<strong>"+f.call+" · "+f.type+"</strong><small>"+(f.origin||"—")+" → "+(f.destination||"—")+"<br>"+f.status+" · RWY "+(f.kind==="arrival"?(f.landingRunway||f.runway):(f.takeoffRunway||f.runway))+" · Stand "+standNumber(f)+"<br>"+(f.eta!=null?f.eta+" min ETA":"Ground movement")+"</small>";d.onclick=()=>{selectFlight(f.id);$("atcOverlay").classList.add("hidden")};el.append(d)})};fill("atcArrivals",state.flights.filter(f=>f.kind==="arrival"));fill("atcDepartures",state.flights.filter(f=>f.kind==="departure"))}
@@ -497,9 +497,8 @@ $("pauseBtn").onclick=()=>{state.paused=!state.paused;update()};$("speedBtn").on
 $("clearLog").onclick=()=>$("log").innerHTML="";
 $("financeBuild").onclick=()=>$("buildBtn").click();
 $("ph").onclick=()=>{const closed=$("dock").classList.toggle("panel-closed");if(!closed&&!activeTab)showTab("traffic");$("ph").setAttribute("aria-expanded",String(!closed));$("ph").setAttribute("aria-label",closed?"Open ATC panel":"Minimise ATC panel");$("chev").textContent=closed?"⌃":"⌄"};
-$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(b.id==="arrivalListBtn")flightListMode="arrival";if(b.id==="departureListBtn")flightListMode="departure";showTab("traffic");renderFlights()});
-$("arrivalListBtn").onclick=()=>{flightListMode="arrival";renderFlights()};
-$("departureListBtn").onclick=()=>{flightListMode="departure";renderFlights()};
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(b.id==="arrivalListBtn"||b.id==="departureListBtn"){const next=b.id==="arrivalListBtn"?"arrival":"departure";if(activeTab==="traffic"&&flightListMode===next&&!$("dock").classList.contains("panel-closed")){showTab(null);return}flightListMode=next;activeTab="";showTab("traffic");renderFlights();return}showTab(b.dataset.t)});
+
 $("dockBuildBtn").onclick=()=>$("buildBtn").click();$("openRadarFromDock").onclick=()=>{$("atcOverlay").classList.remove("hidden");renderATC();renderRadar()};
 $("zoomIn").onclick=()=>setMapZoom(mapZoom*1.25);$("zoomOut").onclick=()=>setMapZoom(mapZoom/1.25);$("zoomReset").onclick=resetMapView;
 $("mapViewport")?.addEventListener("wheel",e=>{e.preventDefault();setMapZoom(mapZoom*(e.deltaY<0?1.12:.89))},{passive:false});enableMapPanning();
