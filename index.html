@@ -46,7 +46,7 @@
    </svg>
   </div>
   <div class="maplegend"><span><i class="dot" style="background:#52d5e8"></i>Arrival</span><span><i class="dot" style="background:#f4bd62"></i>On stand</span><span><i class="dot" style="background:#62d6a2"></i>Departure</span><span>Tap an aircraft to manage its movement</span></div>
-  <div class="controls"><button class="primary" id="spawnArrival">＋ Schedule arrival</button><button id="spawnDeparture">＋ Schedule departure</button><button id="buildBtn">＋ Airport investment</button></div>
+  <div class="controls"><button id="buildBtn">＋ Airport investment</button><span class="pill">Flights generated automatically</span></div>
  </main>
  <aside class="side">
   <section class="panel" data-panel="traffic"><div class="panelhead"><h2>Traffic sequence</h2><span class="pill" id="queueCount">0 flights</span></div><div class="list" id="flightList"><div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div></div></section>
@@ -72,11 +72,11 @@
 <div id="toast" class="toast hidden"></div>
 <div id="aircraftDrawer" class="drawer hidden"><div class="panelhead"><h2 id="drawerTitle">Aircraft options</h2><button id="closeDrawer">✕</button></div><div class="selection" id="drawerBody"></div></div>
 <div class="overlay hidden" id="atcOverlay"><div class="modal" style="width:min(1000px,100%);max-height:90vh;overflow:auto"><div class="panelhead" style="padding:0 0 12px"><h2>ATC · Flight progress strips</h2><button id="closeAtc">Close</button></div><p>Live arrivals and departures. Select a flight to open its instructions.</p><div class="atcgrid"><div class="atccol"><h3>ARRIVALS</h3><div id="atcArrivals"></div></div><div class="atccol"><h3>DEPARTURES</h3><div id="atcDepartures"></div></div></div></div></div>
-<div class="overlay hidden" id="settingsOverlay"><div class="modal"><div class="panelhead" style="padding:0 0 12px"><h2>Game settings</h2><button id="closeSettings">Close</button></div><p>Save your airport progress on this device, or return to the start screen.</p><div class="modalactions"><button class="primary" id="saveBtn">Save game</button><button id="exitBtn">Save &amp; exit to menu</button></div><hr style="border-color:var(--line);margin:18px 0"><h3>Game data</h3><p>Delete the saved airport and all progress from this browser. This cannot be undone.</p><button class="danger" id="deleteBtn">Delete all saved data</button></div></div>
+<div class="overlay hidden" id="settingsOverlay"><div class="modal"><div class="panelhead" style="padding:0 0 12px"><h2>Game settings</h2><button id="closeSettings">Close</button></div><p>Save your airport progress on this device, or return to the start screen.</p><label for="trafficLevel">Traffic intensity</label><select id="trafficLevel"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option><option value="veryhigh">Very high</option></select><div class="modalactions"><button class="primary" id="saveBtn">Save game</button><button id="exitBtn">Save &amp; exit to menu</button></div><hr style="border-color:var(--line);margin:18px 0"><h3>Game data</h3><p>Delete the saved airport and all progress from this browser. This cannot be undone.</p><button class="danger" id="deleteBtn">Delete all saved data</button></div></div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const state={airport:"Southampton (EGHI)",time:480,money:250000,flights:[],selected:null,paused:false,speed:1,score:100,satisfaction:100,capacity:65,mode:"regional",nextId:1,lastSpawn:0,started:false};
+const state={airport:"Southampton (EGHI)",time:480,money:250000,flights:[],selected:null,paused:false,speed:1,score:100,satisfaction:100,capacity:65,mode:"regional",nextId:1,lastSpawn:0,started:false,trafficLevel:"normal",groundEfficiency:1,stands:6,terminalLevel:1};
 const names=["AUR","VNT","NVA","ORB","CLD","STR","LUM","ARC","ZEP","MTR"];
 const types=["A320","B738","E190","A319","AT76","B789"];
 const stands=[{x:665,y:92},{x:700,y:92},{x:735,y:92},{x:685,y:475},{x:720,y:475},{x:755,y:475}];
@@ -88,7 +88,7 @@ function selectFlight(id){state.selected=id;showTab("control");renderDrawer();up
 function showTab(tab){$("mainTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));document.querySelectorAll("[data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==tab))}
 function renderDrawer(){const f=state.flights.find(x=>x.id===state.selected);if(!f){$("aircraftDrawer").classList.add("hidden");return}$("drawerTitle").textContent=f.call+" · "+f.type;$("drawerBody").innerHTML=$("selection").innerHTML;$("aircraftDrawer").classList.remove("hidden");$("drawerBody").querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{action(f,b.dataset.act);renderDrawer()})}
 function renderATC(){const fill=(id,arr)=>{const el=$(id);el.innerHTML="";if(!arr.length){el.innerHTML="<div class=atcitem>No flights in sequence</div>";return}arr.forEach(f=>{const d=document.createElement("div");d.className="atcitem";d.innerHTML="<strong>"+f.call+" · "+f.type+"</strong><small>"+f.status+" · Stand "+(stands.indexOf(f.stand)+1)+"</small>";d.onclick=()=>{selectFlight(f.id);$("atcOverlay").classList.add("hidden")};el.append(d)})};fill("atcArrivals",state.flights.filter(f=>["Inbound","Holding","Landing","TaxiingIn","Deboarding"].includes(f.status)));fill("atcDepartures",state.flights.filter(f=>["Scheduled","Turnaround","Boarding","Ready","Pushback","TaxiingOut","TakeoffRoll"].includes(f.status)))}
-function saveGame(){try{localStorage.setItem("atcGameSaveV2",JSON.stringify(state));toast("Game saved on this device.");return true}catch(e){toast("Unable to save on this device.");return false}}
+function saveGame(){try{state.trafficLevel=$("trafficLevel").value;localStorage.setItem("atcGameSaveV2",JSON.stringify(state));toast("Game saved on this device.");return true}catch(e){toast("Unable to save on this device.");return false}}
 function loadGame(){try{const raw=localStorage.getItem("atcGameSaveV2");if(!raw)return false;const data=JSON.parse(raw);if(!data||!Array.isArray(data.flights))return false;Object.assign(state,data);state.started=true;state.paused=false;$("startOverlay").classList.add("hidden");update();log("Saved airport restored.");return true}catch(e){return false}}
 function update(){
  $("clock").textContent=time();$("money").textContent=money(state.money);$("financeFunds").textContent=money(state.money);$("traffic").textContent=state.flights.length;$("rating").textContent=state.score+"%";$("airportName").textContent=state.airport;
@@ -96,12 +96,15 @@ function update(){
  $("pauseBtn").textContent=state.paused?"▶ Resume":"Ⅱ Pause";$("speedBtn").textContent=state.speed+"×";
  renderFlights();renderPlanes();renderSelection();renderATC();
 }
-function addFlight(kind){
- if(state.flights.length>=12){toast("Traffic sequence is full. Clear aircraft before adding more.");return}
- const id=state.nextId++,call=names[(id*3+2)%names.length]+(100+id*17),stand=stands[(id-1)%stands.length];
- const f={id,call,type:types[(id+1)%types.length],kind,status:kind==="arrival"?"Inbound":"Scheduled",x:kind==="arrival"?100:stand.x,y:kind==="arrival"?170:stand.y,stand,progress:0,wait:0,phaseTime:0};
- state.flights.push(f);state.selected=id;log(call+" "+kind+" added to sequence.");update();
+const origins=["London","Paris","Amsterdam","Frankfurt","Copenhagen","Madrid","Oslo","Rome","Prague","Zurich","Barcelona","Dublin","Bristol","Manchester"];
+const destinations=["London","Paris","Amsterdam","Frankfurt","Copenhagen","Madrid","Oslo","Rome","Prague","Zurich","Barcelona","Dublin","Bristol","Manchester","New York","Dubai"];
+function addFlight(kind,automatic=true){
+ if(state.flights.length>=12)return false;
+ const id=state.nextId++,code=names[Math.floor(Math.random()*names.length)],call=code+(100+Math.floor(Math.random()*8900)),stand=stands[(id-1)%Math.min(state.stands,stands.length)],arrival=kind==="arrival";
+ const f={id,call,type:types[Math.floor(Math.random()*types.length)],kind,status:arrival?"Inbound":"Boarding",origin:arrival?origins[Math.floor(Math.random()*origins.length)]:state.airport.split(" (")[0],destination:arrival?state.airport.split(" (")[0]:destinations[Math.floor(Math.random()*destinations.length)],x:arrival?55:stand.x,y:arrival?160:stand.y,stand,progress:0,wait:0,phaseTime:0,duration:arrival?0:25,speedFactor:1,eta:Math.floor(Math.random()*12)+4,runway:"09"};
+ state.flights.push(f);if(!automatic)state.selected=id;log(call+" · "+f.type+" "+(arrival?"arriving from "+f.origin:"departing for "+f.destination)+" entered traffic.");update();return true;
 }
+function spawnInterval(){return ({low:34,normal:19,high:12,veryhigh:7})[state.trafficLevel]||19;}
 const airlineInfo={AUR:{name:"Aurora Air",tag:"AURORA",color:"#d8b65a"},VNT:{name:"Vantage Airways",tag:"VANTAGE",color:"#f28b35"},NVA:{name:"Nova Air",tag:"NOVA",color:"#70b8e8"},ORB:{name:"Orbit Airlines",tag:"ORBIT",color:"#e6e9ec"},CLD:{name:"Cloudline",tag:"CLOUD",color:"#65a9e8"},STR:{name:"Starling Air",tag:"STARLING",color:"#b6c9d8"},LUM:{name:"Lumen Airways",tag:"LUMEN",color:"#df6f75"},ARC:{name:"Arcadia Air",tag:"ARCADIA",color:"#62c98a"},ZEP:{name:"Zephyr Airlines",tag:"ZEPHYR",color:"#d58ae8"},MTR:{name:"MetroJet",tag:"METRO",color:"#8cc7b7"}};function airlineFor(f){const code=String(f.call||"").match(/^[A-Z]+/)?.[0]||"";return airlineInfo[code]||{name:"Independent Flight",tag:"INDEPENDENT",color:"#8cc7b7"}}function airlineColor(f){return airlineFor(f).color}function renderFlights(){
  const list=$("flightList");list.innerHTML="";
  if(!state.flights.length){list.innerHTML='<div class="muted" style="padding:12px">No aircraft scheduled. Add an arrival or departure to begin.</div>';return}
@@ -121,11 +124,11 @@ function renderSelection(){
  const f=state.flights.find(x=>x.id===state.selected),el=$("selection");
  if(!f){$("selectedState").textContent="No selection";el.innerHTML="<h3>Select a flight</h3><p>Choose an aircraft from the traffic sequence or tap it on the airport map. Flight instructions and turnaround progress will appear here.</p>";return}
  $("selectedState").textContent=f.status;
- const stages={Inbound:"Awaiting approach clearance",Landing:"Approach and landing in progress",TaxiingIn:"Vacating runway and taxiing to stand",Deboarding:"Passengers leaving aircraft",Turnaround:"Cleaning, catering and refuelling",Boarding:"Passengers boarding",Ready:"Ready for pushback clearance",Pushback:"Pushback from stand",TaxiingOut:"Taxiing to departure runway",TakeoffRoll:"Take-off roll",Holding:"Holding pattern",Scheduled:"Awaiting boarding instruction"};
+ const stages={Inbound:"Inbound · approach sequence",Landing:"Landing in progress",TaxiingIn:"Taxiing to allocated stand",Deboarding:"Passengers and baggage unloading",Cleaning:"Cabin cleaning and checks",Refuelling:"Fuel uplift in progress",Catering:"Catering and supplies loading",Boarding:"Passenger boarding",Ready:"Ready for pushback clearance",Pushback:"Pushback from stand",TaxiingOut:"Taxiing to departure runway",TakeoffRoll:"Take-off roll",Holding:"Holding pattern"};
  let html="<h3>"+f.call+" <span class='pill'>"+f.type+"</span></h3><p>"+f.kind.toUpperCase()+" · Stand "+(stands.indexOf(f.stand)+1)+"</p><div class='phase'>"+(stages[f.status]||f.status)+"</div>";
- if(["Deboarding","Turnaround","Boarding"].includes(f.status)){html+="<div class='bar'><i style='width:"+Math.min(100,Math.round(f.phaseTime/(f.duration||1)*100))+"%'></i></div><p>Stage progress: "+Math.min(100,Math.round(f.phaseTime/(f.duration||1)*100))+"%</p>"}
+ if(["Deboarding","Cleaning","Refuelling","Catering","Boarding","Pushback","TaxiingOut","Landing"].includes(f.status)){const pct=Math.min(100,Math.round(f.phaseTime/(f.duration||1)*100));html+="<div class='bar'><i style='width:"+pct+"%'></i></div><p>Stage progress: "+pct+"% · "+Math.max(0,Math.ceil((f.duration-f.phaseTime)/(f.speedFactor||1)))+" min remaining</p>"}html+="<p>Route: "+(f.origin||"—")+" → "+(f.destination||"—")+" · Runway "+(f.runway||"09")+"</p>";
  html+="<div class='actions'>";
- if(f.status==="Inbound"||f.status==="Holding")html+='<button class="good" data-act="land">Clear to land</button><button class="warn" data-act="hold">Hold aircraft</button>';
+ if(f.status==="Inbound"||f.status==="Holding")html+='<button class="good" data-act="land">Clear to land</button><button class="warn" data-act="hold">Hold aircraft</button>';html+='<button data-act="boost">Speed up this aircraft ×2</button>';
  if(f.status==="Ready")html+='<button class="good" data-act="takeoff">Clear for pushback</button>';
  if(f.status==="Scheduled")html+='<button class="primary" data-act="ready">Start boarding</button>';
  html+='<button class="danger" data-act="remove">Remove flight</button></div>';
@@ -134,7 +137,7 @@ function renderSelection(){
 function action(f,a){
  if(a==="land"){f.status="Landing";f.phaseTime=0;f.duration=12;f.x=100;f.y=170;log(f.call+" cleared to land; approach commenced.")}
  if(a==="hold"){f.status="Holding";f.wait=0;log(f.call+" instructed to hold.")}
- if(a==="ready"){f.kind="departure";f.status="Boarding";f.phaseTime=0;f.duration=25;log(f.call+" boarding commenced.")}
+ if(a==="ready"){f.kind="departure";f.status="Boarding";f.phaseTime=0;f.duration=25;log(f.call+" boarding commenced.")}if(a==="boost"){f.speedFactor=f.speedFactor===2?1:2;toast(f.speedFactor===2?"Aircraft operations accelerated ×2":"Aircraft returned to normal speed")}
  if(a==="takeoff"){f.status="Pushback";f.phaseTime=0;f.duration=8;log(f.call+" cleared for pushback.")}
  if(a==="remove"){state.flights=state.flights.filter(x=>x.id!==f.id);state.selected=null;log(f.call+" removed from sequence.")}
  update();
@@ -145,12 +148,14 @@ function tick(){
  state.time=(state.time+state.speed)%1440;
  const remove=[];
  state.flights.forEach(f=>{
-  const step=state.speed; f.phaseTime=(f.phaseTime||0)+step;
+  const step=state.speed*(f.speedFactor||1); f.phaseTime=(f.phaseTime||0)+step;
   if(f.status==="Inbound"){f.x=Math.min(390,f.x+1.8*step)}
   if(f.status==="Landing"){f.x=Math.min(450,f.x+2.8*step);f.y+=(259-f.y)*.08*step;if(f.phaseTime>=f.duration){f.x=450;f.y=259;finishStage(f,"TaxiingIn",28,"landed safely; runway vacated and taxi to stand begun")}}
   else if(f.status==="TaxiingIn"){const target=f.stand;const dx=target.x-f.x,dy=target.y-f.y;const dist=Math.hypot(dx,dy);if(dist>0){f.x+=dx/dist*Math.min(dist,2.2*step);f.y+=dy/dist*Math.min(dist,2.2*step)}if(dist<3){f.x=target.x;f.y=target.y;finishStage(f,"Deboarding",18,"on stand; passenger deboarding started")}}
-  else if(f.status==="Deboarding"&&f.phaseTime>=f.duration){finishStage(f,"Turnaround",15,"deboarding complete; ground turnaround underway")}
-  else if(f.status==="Turnaround"&&f.phaseTime>=f.duration){finishStage(f,"Boarding",25,"turnaround complete; boarding started")}
+  else if(f.status==="Deboarding"&&f.phaseTime>=f.duration){finishStage(f,"Cleaning",Math.max(5,12/state.groundEfficiency),"deboarding complete; cabin cleaning started")}
+  else if(f.status==="Cleaning"&&f.phaseTime>=f.duration){finishStage(f,"Refuelling",Math.max(6,16/state.groundEfficiency),"cleaning complete; refuelling started")}
+  else if(f.status==="Refuelling"&&f.phaseTime>=f.duration){finishStage(f,"Catering",Math.max(4,9/state.groundEfficiency),"refuelling complete; catering started")}
+  else if(f.status==="Catering"&&f.phaseTime>=f.duration){finishStage(f,"Boarding",Math.max(8,22/state.groundEfficiency),"ground services complete; boarding started")}
   else if(f.status==="Boarding"&&f.phaseTime>=f.duration){finishStage(f,"Ready",0,"boarding complete; awaiting pushback clearance")}
   else if(f.status==="Pushback"&&f.phaseTime>=f.duration){finishStage(f,"TaxiingOut",22,"pushback complete; taxiing to runway")}
   else if(f.status==="TaxiingOut"){f.x+=(450-f.x)*.035*step;f.y+=(259-f.y)*.035*step;if(f.phaseTime>=f.duration){f.x=450;f.y=259;finishStage(f,"TakeoffRoll",8,"at runway holding point; take-off roll commenced")}}
@@ -158,20 +163,20 @@ function tick(){
   if(f.status==="Holding"){f.wait++;f.x=390+Math.sin(f.wait/3)*16;f.y=165+Math.cos(f.wait/3)*13}
  });
  if(remove.length){state.flights=state.flights.filter(f=>!remove.includes(f.id));if(remove.includes(state.selected))state.selected=null}
- if(state.mode==="busy"&&state.time%18===0&&state.flights.length<9&&Math.random()<.25)addFlight(Math.random()<.55?"arrival":"departure");
+ if(state.flights.length<Math.min(12,6+state.terminalLevel*2)&&state.time-state.lastSpawn>=({low:34,normal:19,high:12,veryhigh:7}[state.trafficLevel]||19)){state.lastSpawn=state.time;addFlight(Math.random()<.53?"arrival":"departure",true)}
  update();
 }
-$("startBtn").onclick=()=>{state.airport=$("airportSelect").value;state.started=true;state.paused=false;$("startOverlay").classList.add("hidden");log("Operations commenced at "+state.airport+".");if(state.mode==="busy"){addFlight("arrival");addFlight("departure")}update()};
+$("startBtn").onclick=()=>{state.airport=$("airportSelect").value;state.started=true;state.paused=false;state.lastSpawn=state.time;$("startOverlay").classList.add("hidden");log("Operations commenced at "+state.airport+". Automatic traffic is active.");addFlight(Math.random()<.5?"arrival":"departure",true);update()};
 $("easyMode").onclick=()=>{state.mode="regional";$("easyMode").style.borderColor="var(--cyan)";$("busyMode").style.borderColor="var(--line)"};
 $("busyMode").onclick=()=>{state.mode="busy";$("busyMode").style.borderColor="var(--cyan)";$("easyMode").style.borderColor="var(--line)"};
-$("spawnArrival").onclick=()=>addFlight("arrival");$("spawnDeparture").onclick=()=>addFlight("departure");
+
 $("pauseBtn").onclick=()=>{state.paused=!state.paused;update()};$("speedBtn").onclick=()=>{state.speed=state.speed===1?2:state.speed===2?4:1;update()};
 $("clearLog").onclick=()=>$("log").innerHTML="";
 $("financeBuild").onclick=()=>$("buildBtn").click();
 $("mainTabs").querySelectorAll("button[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $("atcBtn").onclick=()=>{$("atcOverlay").classList.remove("hidden");renderATC()};$("closeAtc").onclick=()=>$("atcOverlay").classList.add("hidden");
 $("settingsBtn").onclick=()=>$ ("settingsOverlay").classList.remove("hidden");$("closeSettings").onclick=()=>$ ("settingsOverlay").classList.add("hidden");$("closeDrawer").onclick=()=>$ ("aircraftDrawer").classList.add("hidden");
-$("saveBtn").onclick=saveGame;$ ("saveExitBtn").onclick=()=>$ ("settingsOverlay").classList.remove("hidden");$("exitBtn").onclick=()=>{if(saveGame()){state.paused=true;$ ("settingsOverlay").classList.add("hidden");$ ("startOverlay").classList.remove("hidden");$("startBtn").textContent="Resume saved airport"}};
+$("trafficLevel").value=state.trafficLevel;$("trafficLevel").onchange=e=>{state.trafficLevel=e.target.value;saveGame()};$("saveBtn").onclick=saveGame;$ ("saveExitBtn").onclick=()=>$ ("settingsOverlay").classList.remove("hidden");$("exitBtn").onclick=()=>{if(saveGame()){state.paused=true;$ ("settingsOverlay").classList.add("hidden");$ ("startOverlay").classList.remove("hidden");$("startBtn").textContent="Resume saved airport"}};
 $("deleteBtn").onclick=()=>{if(confirm("Delete ALL saved ATC Game data from this device? This cannot be undone.")){if(confirm("Final confirmation: permanently erase your saved airport, money, flights and progress?")){localStorage.removeItem("atcGameSaveV2");location.reload()}}};
 $("mainTabs").querySelectorAll("button[data-tab]").forEach(b=>b.onclick=()=>{const tab=b.dataset.tab;$("mainTabs").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("[data-panel]").forEach(p=>p.classList.toggle("hidden",p.dataset.panel!==tab));if(tab==="finance")$("financeFunds").textContent=money(state.money)});
 
