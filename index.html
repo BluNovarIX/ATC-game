@@ -153,6 +153,8 @@ body{min-height:0}
  #dock #pn .list{max-height:34dvh!important}
  #dock #pn .flight{min-height:29px!important;padding:3px 5px!important;font-size:10px!important}
 }
+
+.aircraft-tag{pointer-events:none}.atc-data-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}.atc-data-controls label{display:block;font-size:9px;color:var(--muted)}.atc-data-controls input{display:block;width:100%;min-width:0;padding:5px;border:1px solid var(--line);border-radius:5px;background:#0c1721;color:var(--text);font-size:11px}#dock #tabs button.hidden{display:none!important}#startMenuModal{max-height:94dvh;overflow:auto}
 </style>
 </head>
 <body>
@@ -189,7 +191,7 @@ body{min-height:0}
     <g fill="#fff" opacity=".9" font-size="11"><text x="18" y="25">N ↑</text><text id="mapSourceLabel" x="18" y="550">SCHEMATIC AIRPORT PLAN · NOT TO SCALE</text></g>
    </svg></div></div>
   <div class="maplegend"><span><i class="dot" style="background:#52d5e8"></i>Arrival</span><span><i class="dot" style="background:#f4bd62"></i>On stand</span><span><i class="dot" style="background:#62d6a2"></i>Departure</span><span>Tap an aircraft to manage its movement</span><span>Zoom with + / − or reset</span></div>
-  <div class="controls"><button id="buildBtn">＋ Airport investment</button><span class="pill">Flights generated automatically</span></div>
+  <div class="controls"><span class="pill">Airport operations · Scheduled traffic</span></div>
  </main>
  <aside id="dock" class="side panel-closed">
   <button id="ph" aria-expanded="true" aria-label="Minimise ATC panel"><span class="dock-title">ATC OPERATIONS</span><span id="dockSummary">Airport traffic and management</span><span id="chev">⌄</span></button>
@@ -197,11 +199,11 @@ body{min-height:0}
    <button id="arrivalListBtn" data-t="traffic" title="Show arrivals">↘ <small>Arrivals</small><span id="arrivalCount">0</span></button><button id="departureListBtn" data-t="traffic" title="Show departures">↗ <small>Departures</small><span id="departureCount">0</span></button>
    <button data-t="control" title="Ground control">⌖ <small>Ground</small></button><button data-t="approach" title="Approach control">◉ <small>Radar</small></button>
    <button data-t="airport" title="Airport management">▦ <small>Airport</small></button>
-   <button data-t="finance" title="Finance">£ <small>Finance</small></button>
+   <button data-t="finance" title="Airport investments">£ <small>Invest</small></button>
    <button data-t="log" title="Operations log">≡ <small>Log</small></button>
   </nav>
   <div id="pn">
-   <section class="panel" data-panel="traffic">
+   <section class="panel hidden" data-panel="traffic">
     <div class="panelhead"><h2>Flight traffic</h2><span class="pill" id="queueCount">0 flights</span></div>
     
     <div class="list" id="flightList"><div class="muted" style="padding:12px">Waiting for aircraft...</div></div>
@@ -233,7 +235,7 @@ body{min-height:0}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const state={airport:"Southampton (EGHI)",time:480,money:250000,flights:[],selected:null,paused:false,speed:1,score:100,satisfaction:100,capacity:65,mode:"regional",nextId:1,lastSpawn:0,started:false,trafficLevel:"normal",groundEfficiency:1,stands:6,terminalLevel:1};
+const state={airport:"Southampton (EGHI)",time:480,money:250000,flights:[],selected:null,paused:false,speed:1,score:100,satisfaction:100,capacity:65,mode:"regional",gameMode:"both",nextId:1,lastSpawn:0,started:false,trafficLevel:"normal",groundEfficiency:1,stands:6,terminalLevel:1,runwayAvailableAt:{}};
 const names=["AUR","VNT","NVA","ORB","CLD","STR","LUM","ARC","ZEP","MTR"];
 const types=["A320","B738","E190","A319","AT76","B789"];
 let stands=[{x:665,y:92},{x:700,y:92},{x:735,y:92},{x:685,y:475},{x:720,y:475},{x:755,y:475}];
@@ -437,7 +439,7 @@ function renderPlanes(){
  state.flights.forEach(f=>{
  const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","aircraft"+(state.selected===f.id?" selected":""));g.setAttribute("transform","translate("+f.x+" "+f.y+") rotate("+(f.heading||90)+") scale(.72)");g.onclick=()=>selectFlight(f.id);
  const c=airlineColor(f);
- if(state.selected===f.id){const halo=document.createElementNS("http://www.w3.org/2000/svg","circle");halo.setAttribute("class","halo");halo.setAttribute("r","19");halo.setAttribute("fill","#0c1a25");halo.setAttribute("fill-opacity",".42");halo.setAttribute("stroke","#ffffff");halo.setAttribute("stroke-width","1.8");g.append(halo)}
+ 
  const plane=document.createElementNS("http://www.w3.org/2000/svg","path");plane.setAttribute("d","M0 -19 C-2.2 -19 -2.8 -15 -3 -10 L-3.8 -4 L-16 2 L-16 5 L-3.5 2.8 L-2.2 10 L-6 14 L-6 16 L0 14 L6 16 L6 14 L2.2 10 L3.5 2.8 L16 5 L16 2 L3.8 -4 L3 -10 C2.8 -15 2.2 -19 0 -19 Z");plane.setAttribute("fill","#e8eef2");plane.setAttribute("stroke","#526574");plane.setAttribute("stroke-width",".9");plane.setAttribute("stroke-linejoin","round");g.append(plane);
  const tail=document.createElementNS("http://www.w3.org/2000/svg","path");tail.setAttribute("d","M-3.2 5 L-2.2 12 L-6.5 16 L-6.5 18 L0 15 L6.5 18 L6.5 16 L2.2 12 L3.2 5 Z");tail.setAttribute("fill",c);tail.setAttribute("stroke","#263a49");tail.setAttribute("stroke-width",".65");tail.setAttribute("stroke-linejoin","round");g.append(tail);
  const label=document.createElementNS("http://www.w3.org/2000/svg","text");label.setAttribute("y","28");label.setAttribute("text-anchor","middle");label.setAttribute("font-size","10");label.setAttribute("font-weight","700");label.setAttribute("fill",c);label.textContent=f.call+(f.status==="Holding"?" · "+(f.holdAltitude||7000).toLocaleString("en-GB")+"ft":"");g.append(label);layer.append(g);
@@ -522,13 +524,13 @@ $("busyMode").onclick=()=>{state.mode="busy";$("busyMode").style.borderColor="va
 $("pauseBtn").onclick=()=>{state.paused=!state.paused;update()};$("speedBtn").onclick=()=>{state.speed=state.speed===1?2:state.speed===2?4:1;update()};
 $("clearLog").onclick=()=>$("log").innerHTML="";
 $("financeBuild").onclick=()=>$("buildBtn").click();
-$("ph").onclick=()=>{const closed=$("dock").classList.toggle("panel-closed");if(!closed&&!activeTab)showTab("traffic");$("ph").setAttribute("aria-expanded",String(!closed));$("ph").setAttribute("aria-label",closed?"Open ATC panel":"Minimise ATC panel");$("chev").textContent=closed?"⌃":"⌄"};
-$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(b.dataset.t==="approach"){$("atcOverlay").classList.remove("hidden");renderATC();renderRadar();return}if(b.id==="arrivalListBtn"||b.id==="departureListBtn"){const next=b.id==="arrivalListBtn"?"arrival":"departure";if(activeTab==="traffic"&&flightListMode===next&&!$("dock").classList.contains("panel-closed")){showTab(null);return}flightListMode=next;showTab("traffic");renderFlights();return}showTab(b.dataset.t)});
+$("ph").onclick=()=>showTab(activeTab?null:"airport");
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(b.dataset.t==="approach"){showTab(null);$("atcOverlay").classList.remove("hidden");renderATC();renderRadar();return}if(b.id==="arrivalListBtn"||b.id==="departureListBtn"){const next=b.id==="arrivalListBtn"?"arrival":"departure";if(activeTab==="traffic"&&flightListMode===next&&!$("dock").classList.contains("panel-closed")){showTab(null);return}flightListMode=next;showTab("traffic");renderFlights();return}showTab(b.dataset.t)});
 
-$("dockBuildBtn").onclick=()=>$("buildBtn").click();$("openRadarFromDock").onclick=()=>{$("atcOverlay").classList.remove("hidden");renderATC();renderRadar()};
+$("dockBuildBtn").onclick=()=>$("tabs").querySelector("[data-t=finance]").click();$("openRadarFromDock").onclick=()=>{$("atcOverlay").classList.remove("hidden");renderATC();renderRadar()};
 $("zoomIn").onclick=()=>setMapZoom(mapZoom*1.25);$("zoomOut").onclick=()=>setMapZoom(mapZoom/1.25);$("zoomReset").onclick=resetMapView;
 $("mapViewport")?.addEventListener("wheel",e=>{e.preventDefault();setMapZoom(mapZoom*(e.deltaY<0?1.12:.89))},{passive:false});enableMapPanning();
-$("atcBtn").onclick=()=>{$("atcOverlay").classList.remove("hidden");renderATC();renderRadar()};$("closeAtc").onclick=()=>$("atcOverlay").classList.add("hidden");
+$("atcBtn").onclick=()=>{showTab(null);$("atcOverlay").classList.remove("hidden");renderATC();renderRadar()};$("closeAtc").onclick=()=>$("atcOverlay").classList.add("hidden");
 $("settingsBtn").onclick=()=>$ ("settingsOverlay").classList.remove("hidden");$("closeSettings").onclick=()=>$ ("settingsOverlay").classList.add("hidden");$("closeDrawer").onclick=()=>$ ("aircraftDrawer").classList.add("hidden");
 $("trafficLevel").value=state.trafficLevel;$("trafficLevel").onchange=e=>{state.trafficLevel=e.target.value;saveGame()};$("windDirection").value=String(wind.direction);$("windDirection").onchange=e=>{wind.direction=Number(e.target.value);log("Wind direction changed to "+wind.direction+" degrees; recommended runway "+recommendedRunway()+".");update()};$("windSpeed").value=wind.speed;$("windSpeedLabel").textContent=wind.speed+" kt";$("windSpeed").oninput=e=>{wind.speed=Number(e.target.value);$("windSpeedLabel").textContent=wind.speed+" kt";update()};$("saveBtn").onclick=saveGame;$ ("saveExitBtn").onclick=()=>$ ("settingsOverlay").classList.remove("hidden");$("exitBtn").onclick=()=>{if(saveGame()){state.paused=true;$ ("settingsOverlay").classList.add("hidden");$ ("startOverlay").classList.remove("hidden");$("startBtn").textContent="Resume saved airport"}};
 $("deleteBtn").onclick=()=>{if(confirm("Delete ALL saved ATC Game data from this device? This cannot be undone.")){if(confirm("Final confirmation: permanently erase your saved airport, money, flights and progress?")){localStorage.removeItem("atcGameSaveV2");location.reload()}}};
@@ -538,7 +540,7 @@ $("buildBtn").onclick=()=>{
  const o=options[Number(pick)-1];if(!o)return;if(state.money<o.cost){toast("Not enough funds for this investment.");return}
  state.money-=o.cost;if(o.name==="Ground services upgrade")state.groundEfficiency=Math.min(2.5,state.groundEfficiency+.25);if(o.name==="Additional aircraft stand")state.stands=Math.min(6,state.stands+1);if(o.name==="Terminal expansion")state.terminalLevel++;state.capacity=Math.min(100,state.capacity+o.benefit);state.satisfaction=Math.min(100,state.satisfaction+2);log(o.name+" completed. Airport capacity improved.");toast(o.name+" purchased.");update();
 };
-setInterval(tick,1000);setInterval(()=>{if(state.started&&!state.paused)try{localStorage.setItem("atcGameSaveV2",JSON.stringify(state))}catch(e){}},60000);if(!loadGame())update();loadAirportData();
+setInterval(tick,1000);setInterval(()=>{if(state.started&&!state.paused)try{localStorage.setItem("atcGameSaveV2",JSON.stringify(state))}catch(e){}},60000);update();showTab(null);loadAirportData();
 })();
 </script>
 </body>
